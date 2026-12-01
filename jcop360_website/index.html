@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JCOP360 – Support &amp; App Information</title>
+  <style>
+    :root {
+      --navy: #0C2340;
+      --navy-dark: #07152B;
+      --gold: #D4AF37;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+    header {
+      background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+      color: #fff;
+      padding: 40px 20px;
+      border-bottom: 3px solid var(--gold);
+    }
+    .nav-wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(212, 175, 55, 0.16);
+      border: 1px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: var(--gold);
+      font-size: 18px;
+    }
+    .brand h1 { margin: 0; font-size: 24px; }
+    .brand p { margin: 2px 0 0; font-size: 13px; color: #CBD5E1; }
+    .nav-actions { display: flex; gap: 10px; }
+    .btn {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #fff;
+      background: rgba(255,255,255,0.08);
+    }
+    .btn-gold {
+      background: var(--gold);
+      color: var(--navy-dark);
+      border-color: var(--gold);
+    }
+    main {
+      max-width: 960px;
+      margin: 28px auto 60px;
+      padding: 0 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(12, 35, 64, 0.04);
+    }
+    h2 { color: var(--navy); margin-top: 0; font-size: 20px; }
+    h3 { color: var(--navy); margin-top: 0; font-size: 16px; }
+    [data-lang] { display: none; }
+    [data-lang].active { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <div class="brand">
+        <div class="brand-badge">J360</div>
+        <div>
+          <h1>JCOP360 Support</h1>
+          <p>jcop360.com &bull; Smart HR, Attendance &amp; Workforce Management</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <a class="btn" href="privacy.html" id="privacyLink">Privacy Policy</a>
+        <button class="btn" onclick="setLang('ar')" id="btnAr">العربية</button>
+        <button class="btn btn-gold" onclick="setLang('en')" id="btnEn">English</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div data-lang="en" class="active">
+      <div class="card">
+        <h2>App Support &amp; Help Center</h2>
+        <p>Welcome to JCOP360 Support. If you need assistance with your employee account, attendance check-in/out, leave requests, or technical issues, please contact our support team.</p>
+        <p><strong>Website:</strong> <a href="https://jcop360.com">https://jcop360.com</a></p>
+        <p><strong>Support Email:</strong> [Please insert the company's official email address]</p>
+        <p><strong>Phone:</strong> [Please insert the official contact number]</p>
+        <p><strong>Privacy Policy:</strong> <a href="privacy.html">View JCOP360 Privacy Policy</a></p>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Attendance &amp; Location</h3>
+          <p>Location access is used only to verify that check-in and check-out occur within your authorized office branch perimeter.</p>
+        </div>
+        <div class="card">
+          <h3>Leave &amp; Documents</h3>
+          <p>Camera and Photo Library access allows employees to attach medical reports or official documents to leave requests.</p>
+        </div>
+        <div class="card">
+          <h3>Account Access</h3>
+          <p>Employee accounts are provisioned by your organization's HR administrator. Contact your HR team or our support desk to reset credentials.</p>
+        </div>
+      </div>
+    </div>
+
+    <div data-lang="ar">
+      <div class="card">
+        <h2>مركز الدعم الفني — JCOP360</h2>
+        <p>مرحبًا بكم في صفحة الدعم الفني لمنصة JCOP360. إذا واجهت أي مشكلة في تسجيل الدخول، تسجيل الحضور والانصراف، طلبات الإجازات، أو أي استفسار تقني، يرجى التواصل معنا:</p>
+        <p><strong>الموقع الإلكتروني:</strong> <a href="https://jcop360.com">https://jcop360.com</a></p>
+        <p><strong>البريد الإلكتروني للدعم:</strong> [يرجى إضافة البريد الإلكتروني الرسمي للشركة]</p>
+        <p><strong>رقم الهاتف:</strong> [يرجى إضافة رقم التواصل الرسمي]</p>
+        <p><strong>سياسة الخصوصية:</strong> <a href="privacy.html">عرض سياسة الخصوصية</a></p>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>الحضور والموقع الجغرافي</h3>
+          <p>يُستخدم إذن الموقع الجغرافي فقط للتحقق من وجود الموظف داخل نطاق فرع العمل المعتمد عند تسجيل الحضور والانصراف.</p>
+        </div>
+        <div class="card">
+          <h3>الإجازات والمستندات</h3>
+          <p>يُستخدم إذن الكاميرا ومعرض الصور لإرفاق التقارير الطبية والمستندات الرسمية مع طلبات الإجازة.</p>
+        </div>
+        <div class="card">
+          <h3>بيانات الحساب</h3>
+          <p>يتم إنشاء حسابات الموظفين من قِبل إدارة الموارد البشرية في مؤسستك. تواصل مع الإدارة أو فريق الدعم لإعادة تعيين كلمة المرور.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function setLang(lang) {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.querySelectorAll('[data-lang]').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('data-lang') === lang);
+      });
+      document.getElementById('btnEn').classList.toggle('btn-gold', lang === 'en');
+      document.getElementById('btnAr').classList.toggle('btn-gold', lang === 'ar');
+      document.getElementById('privacyLink').textContent = lang === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/reset-password/:token*",
+      "destination": "/reset-password.html"
+    },
+    {
+      "source": "/pages/auth/reset-password/:token*",
+      "destination": "/reset-password.html"
+    }
+  ]
+}
