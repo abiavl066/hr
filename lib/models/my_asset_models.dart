@@ -10,6 +10,7 @@ class MyAssignment {
   final String condition;
   final String handoverNotes;
   final String returnNotes;
+  final String status;
 
   MyAssignment({
     required this.id,
@@ -21,6 +22,7 @@ class MyAssignment {
     this.condition = '',
     this.handoverNotes = '',
     this.returnNotes = '',
+    this.status = '',
   });
 
   factory MyAssignment.fromJson(Map<String, dynamic> j) {
@@ -29,16 +31,22 @@ class MyAssignment {
         ? idOf(Map<String, dynamic>.from(rawAsset))
         : (rawAsset?.toString() ?? '');
 
+    final assetCode = (j['assetCode'] ??
+            (rawAsset is Map ? (rawAsset['assetCode'] ?? rawAsset['code']) : null) ??
+            '')
+        .toString();
+
     return MyAssignment(
       id: idOf(j),
       assetId: assetId,
-      assetCode: j['assetCode']?.toString() ?? '',
+      assetCode: assetCode,
       assignedDate: _date(j['assignedDate']),
       expectedReturnDate: _date(j['expectedReturnDate']),
       returnedDate: _date(j['returnedDate']),
       condition: j['assignmentCondition']?.toString() ?? '',
       handoverNotes: j['handoverNotes']?.toString() ?? '',
       returnNotes: j['returnNotes']?.toString() ?? '',
+      status: j['status']?.toString() ?? '',
     );
   }
 

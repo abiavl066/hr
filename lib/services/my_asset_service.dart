@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 // ── Helpers (earlier response_parser.dart) ──────────────────
@@ -29,9 +30,9 @@ class MyAssetService {
   MyAssetService({required this.baseUrl, required this.token});
 
   Map<String, String> get _headers => {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      };
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer $token',
+  };
 
   Future<dynamic> _get(String path) async {
     final res = await http.get(Uri.parse('$baseUrl$path'), headers: _headers);
@@ -45,15 +46,10 @@ class MyAssetService {
     return body;
   }
 
-  /// ⚠️ hr.json-la indha endpoint illa. Backend route confirm pannunga.
-  Future<List<Map<String, dynamic>>> fetchAssignmentsForEmployee(
-      String employeeId) async {
-    final res = await _get('/asset/assign?employeeId=$employeeId');
-    return listOf(res).where((r) {
-      final emp = r['employeeId'];
-      final empId = emp is Map ? (emp['_id'] ?? emp['id']) : emp;
-      return empId?.toString() == employeeId;
-    }).toList();
+  /// GET /asset/assign/my-assets
+  Future<List<Map<String, dynamic>>> fetchMyAssignments() async {
+    final res = await _get('/asset/assign/my-assets');
+    return listOf(res);
   }
 
   /// GET /asset/:id (hr.json: get_asset_by_id)

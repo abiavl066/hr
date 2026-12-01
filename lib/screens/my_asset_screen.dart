@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../theme/empora_theme.dart';
 import '../theme/asset_ui.dart';
 import '../models/my_asset_models.dart';
@@ -22,8 +23,10 @@ class MyAssetScreen extends StatefulWidget {
 }
 
 class _MyAssetScreenState extends State<MyAssetScreen> {
-  late final MyAssetService _service =
-      MyAssetService(baseUrl: widget.baseUrl, token: widget.token);
+  late final MyAssetService _service = MyAssetService(
+    baseUrl: widget.baseUrl,
+    token: widget.token,
+  );
   late Future<MyAssetData?> _future;
 
   @override
@@ -35,17 +38,18 @@ class _MyAssetScreenState extends State<MyAssetScreen> {
   void _reload() => setState(() => _future = _load());
 
   Future<MyAssetData?> _load() async {
-    if (widget.employeeId.isEmpty) return null;
+    // Token-based endpoint: backend returns only the logged-in user's assets.
+    final rows = await _service.fetchMyAssignments();
 
-    final rows = await _service.fetchAssignmentsForEmployee(widget.employeeId);
-    final active = rows
-        .map(MyAssignment.fromJson)
-        .where((a) => a.isActive)
-        .toList()
-      ..sort((a, b) => (b.assignedDate ?? DateTime(1900))
-          .compareTo(a.assignedDate ?? DateTime(1900)));
+    final active =
+        rows.map(MyAssignment.fromJson).where((a) => a.isActive).toList()..sort(
+          (a, b) => (b.assignedDate ?? DateTime(1900)).compareTo(
+            a.assignedDate ?? DateTime(1900),
+          ),
+        );
 
-    if (active.isEmpty) return null; // 
+    if (active.isEmpty) return null;
+
     final current = active.first;
     final asset = current.assetId.isEmpty
         ? null
@@ -58,9 +62,12 @@ class _MyAssetScreenState extends State<MyAssetScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: EmporaTheme.bgWhite,
-      appBar: assetAppBar('My Asset', actions: [
-        IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
-      ]),
+      appBar: assetAppBar(
+        'My Asset',
+        actions: [
+          IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
+        ],
+      ),
       body: FutureBuilder<MyAssetData?>(
         future: _future,
         builder: (context, snap) {
@@ -104,20 +111,29 @@ class _NotFoundView extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: EmporaTheme.goldLight.withValues(alpha: 0.35),
               ),
-              child: const Icon(Icons.inventory_2_outlined,
-                  size: 40, color: EmporaTheme.navyMidnight),
+              child: const Icon(
+                Icons.inventory_2_outlined,
+                size: 40,
+                color: EmporaTheme.navyMidnight,
+              ),
             ),
             const SizedBox(height: 18),
             Text(
               'Asset not found',
               style: EmporaTheme.font(
-                  isHeading: true, fontSize: 18, fontWeight: FontWeight.w700),
+                isHeading: true,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: 6),
             Text(
               'Ungalukku innum asset assign aagala.',
               textAlign: TextAlign.center,
-              style: EmporaTheme.font(color: EmporaTheme.textMuted, fontSize: 13),
+              style: EmporaTheme.font(
+                color: EmporaTheme.textMuted,
+                fontSize: 13,
+              ),
             ),
           ],
         ),
@@ -139,8 +155,11 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline,
-                color: EmporaTheme.errorRose, size: 40),
+            const Icon(
+              Icons.error_outline,
+              color: EmporaTheme.errorRose,
+              size: 40,
+            ),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 12),
@@ -165,18 +184,21 @@ class _AssetDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = data.assignment;
-    final asset = data.asset ?? {};
+    final asset = data.asset ?? <String, dynamic>{};
     final now = DateTime.now();
 
     final assignedDate = a.assignedDate;
     final expected = a.expectedReturnDate;
-    final daysHeld =
-        assignedDate == null ? null : now.difference(assignedDate).inDays;
+    final daysHeld = assignedDate == null
+        ? null
+        : now.difference(assignedDate).inDays;
     final overdueDays = (expected != null && expected.isBefore(now))
         ? now.difference(expected).inDays
         : 0;
 
     return ListView(
+      // Needed so pull-to-refresh works even when content is short.
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       children: [
         // Hero
@@ -193,10 +215,11 @@ class _AssetDetail extends StatelessWidget {
               Text(
                 data.assetName,
                 style: EmporaTheme.font(
-                    isHeading: true,
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700),
+                  isHeading: true,
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -231,20 +254,24 @@ class _AssetDetail extends StatelessWidget {
               color: EmporaTheme.errorRose.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                  color: EmporaTheme.errorRose.withValues(alpha: 0.4)),
+                color: EmporaTheme.errorRose.withValues(alpha: 0.4),
+              ),
             ),
             child: Row(
               children: [
-                const Icon(Icons.warning_amber_rounded,
-                    color: EmporaTheme.errorRose),
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  color: EmporaTheme.errorRose,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Return date-ku $overdueDays days overdue',
                     style: EmporaTheme.font(
-                        color: EmporaTheme.errorRose,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13),
+                      color: EmporaTheme.errorRose,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ],
@@ -286,7 +313,10 @@ class _AssetDetail extends StatelessWidget {
           child: Column(
             children: [
               InfoRow(label: 'Condition', value: a.condition),
-              InfoRow(label: 'Asset Type', value: asset['assetType']),
+              InfoRow(
+                label: 'Asset Type',
+                value: asset['assetType']?.toString() ?? '',
+              ),
               InfoRow(label: 'Serial / Code', value: a.assetCode),
               InfoRow(
                 label: 'Location',
@@ -297,7 +327,8 @@ class _AssetDetail extends StatelessWidget {
               InfoRow(
                 label: 'Warranty Ends',
                 value: _d(
-                    DateTime.tryParse('${asset['warrantyEndDate'] ?? ''}')),
+                  DateTime.tryParse('${asset['warrantyEndDate'] ?? ''}'),
+                ),
               ),
               InfoRow(label: 'Handover Notes', value: a.handoverNotes),
             ],
@@ -326,15 +357,19 @@ class _DateRow extends StatelessWidget {
         Icon(icon, color: EmporaTheme.goldPrimary, size: 20),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(label,
-              style:
-                  EmporaTheme.font(color: EmporaTheme.textMuted, fontSize: 13)),
+          child: Text(
+            label,
+            style: EmporaTheme.font(color: EmporaTheme.textMuted, fontSize: 13),
+          ),
         ),
-        Text(value,
-            style: EmporaTheme.font(
-                color: EmporaTheme.textPrimary,
-                fontSize: 14,
-                fontWeight: FontWeight.w700)),
+        Text(
+          value,
+          style: EmporaTheme.font(
+            color: EmporaTheme.textPrimary,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ],
     );
   }
@@ -359,11 +394,14 @@ class _HeroChip extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: EmporaTheme.goldLight),
           const SizedBox(width: 6),
-          Text(label,
-              style: EmporaTheme.font(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            style: EmporaTheme.font(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ],
       ),
     );

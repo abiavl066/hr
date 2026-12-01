@@ -14098,6 +14098,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       isAr ? 'الوظائف' : 'Positions',
       isAr ? 'الورديات' : 'Shifts',
       isAr ? 'إدارة الأصول' : 'Assets Management',
+      isAr ? ' الأصول' : 'all  Assets ',
     ];
 
     if (_companyFilterIndex > 4) {
