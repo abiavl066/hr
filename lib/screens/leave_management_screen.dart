@@ -1,8 +1,10 @@
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+
 import '../l10n/app_language.dart';
 import '../models/auth_models.dart';
 import '../services/app_update_bus.dart';
@@ -92,7 +94,10 @@ LeaveVisualProfile getLeaveVisualProfile({
     );
   }
   // Hajj / Religious Leave -> Mosque / Spiritual
-  if (code == '6' || combined.contains('حج') || combined.contains('hajj') || combined.contains('عمر')) {
+  if (code == '6' ||
+      combined.contains('حج') ||
+      combined.contains('hajj') ||
+      combined.contains('عمر')) {
     return const LeaveVisualProfile(
       icon: Icons.mosque_rounded,
       gradient: [Color(0xFF059669), Color(0xFF10B981)],
@@ -102,7 +107,10 @@ LeaveVisualProfile getLeaveVisualProfile({
     );
   }
   // Bereavement / Death Leave -> Heart Care / Compassion
-  if (code == '3' || combined.contains('وفا') || combined.contains('bereav') || combined.contains('death')) {
+  if (code == '3' ||
+      combined.contains('وفا') ||
+      combined.contains('bereav') ||
+      combined.contains('death')) {
     return const LeaveVisualProfile(
       icon: Icons.volunteer_activism_rounded,
       gradient: [Color(0xFF475569), Color(0xFF64748B)],
@@ -248,7 +256,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
   int _countPendingRequests() {
     final currentEmpId = _resolveEmployeeId();
     final requests = (_leaveRequestsList?.data ?? const []).where((r) {
-      if (currentEmpId.isNotEmpty && r.employeeId.isNotEmpty && r.employeeId != currentEmpId) {
+      if (currentEmpId.isNotEmpty &&
+          r.employeeId.isNotEmpty &&
+          r.employeeId != currentEmpId) {
         return false;
       }
       return true;
@@ -300,7 +310,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
-                          isAr ? Icons.arrow_forward_ios_rounded : Icons.arrow_back_ios_rounded,
+                          isAr
+                              ? Icons.arrow_forward_ios_rounded
+                              : Icons.arrow_back_ios_rounded,
                           color: Colors.white,
                           size: 15,
                         ),
@@ -380,9 +392,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                       onPressed: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => NotificationsScreen(
-                              session: widget.session,
-                            ),
+                            builder: (_) =>
+                                NotificationsScreen(session: widget.session),
                           ),
                         );
                       },
@@ -416,7 +427,10 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                           child: Align(
                             alignment: Alignment.bottomCenter,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
                               decoration: BoxDecoration(
                                 color: Colors.white.withValues(alpha: 0.16),
                                 borderRadius: BorderRadius.circular(14),
@@ -433,7 +447,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                   Expanded(
                                     child: _buildHeroMetric(
                                       label: strings.remainingDaysLabel,
-                                      value: '${_calcTotalRemainingDays().toStringAsFixed(1)}d',
+                                      value:
+                                          '${_calcTotalRemainingDays().toStringAsFixed(1)}d',
                                       icon: Icons.hourglass_top_rounded,
                                       isAr: isAr,
                                     ),
@@ -441,7 +456,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                   Expanded(
                                     child: _buildHeroMetric(
                                       label: strings.usedDaysLabel,
-                                      value: '${_calcTotalUsedDays().toStringAsFixed(1)}d',
+                                      value:
+                                          '${_calcTotalUsedDays().toStringAsFixed(1)}d',
                                       icon: Icons.check_circle_outline_rounded,
                                       isAr: isAr,
                                     ),
@@ -467,23 +483,28 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                     child: Container(
                       decoration: const BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(22),
+                        ),
                       ),
                       padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
                       child: TabBar(
                         controller: _tabController,
                         indicatorColor: Colors.transparent,
-                        dividerColor: Colors.transparent, // Completely line-free
+                        dividerColor:
+                            Colors.transparent, // Completely line-free
                         indicator: BoxDecoration(
                           gradient: EmporaTheme.buttonGradient,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: const Color(0xFFD4AF37).withValues(alpha: 0.65),
+                            color: const Color(0xFFD4AF37)
+                                .withValues(alpha: 0.65),
                             width: 1.1,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF07152B).withValues(alpha: 0.25),
+                              color: const Color(0xFF07152B)
+                                  .withValues(alpha: 0.25),
                               blurRadius: 8,
                               offset: const Offset(0, 3),
                             ),
@@ -549,11 +570,18 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                 onTap: () => _openCreateLeaveModal(strings, isAr),
                 borderRadius: BorderRadius.circular(20),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 13,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.add_rounded, size: 22, color: Colors.white),
+                      const Icon(
+                        Icons.add_rounded,
+                        size: 22,
+                        color: Colors.white,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         strings.newLeaveRequestBtn,
@@ -620,7 +648,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
   // ─────────────────────────────────────────────────────────────────────────
   Widget _buildBalancesTabView(AppStrings strings, bool isAr) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: Color(0xFF0C2340)));
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFF0C2340)),
+      );
     }
 
     final balances = _leaveBalancesList?.data ?? const [];
@@ -691,11 +721,7 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                           ),
                         ],
                       ),
-                      child: Icon(
-                        profile.icon,
-                        color: Colors.white,
-                        size: 22,
-                      ),
+                      child: Icon(profile.icon, color: Colors.white, size: 22),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -722,7 +748,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          if (employeeName.isNotEmpty || b.employeeNumber.isNotEmpty) ...[
+                          if (employeeName.isNotEmpty ||
+                              b.employeeNumber.isNotEmpty) ...[
                             const SizedBox(height: 3),
                             Row(
                               children: [
@@ -754,7 +781,10 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFF10B981).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
@@ -775,7 +805,10 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
 
                 // 4 Metric Badges in Soft Liquid Pills (No harsh divider lines!)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: profile.bgTint,
                     borderRadius: BorderRadius.circular(14),
@@ -863,20 +896,27 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
   // ─────────────────────────────────────────────────────────────────────────
   Widget _buildRequestsTabView(AppStrings strings, bool isAr) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: Color(0xFF0C2340)));
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFF0C2340)),
+      );
     }
 
     final currentEmpId = _resolveEmployeeId();
     final allRequests = (_leaveRequestsList?.data ?? const []).where((r) {
-      if (currentEmpId.isNotEmpty && r.employeeId.isNotEmpty && r.employeeId != currentEmpId) {
+      if (currentEmpId.isNotEmpty &&
+          r.employeeId.isNotEmpty &&
+          r.employeeId != currentEmpId) {
         return false;
       }
       return true;
     }).toList();
     final filtered = allRequests.where((r) {
-      if (_requestsFilter == 'pending' && r.status.toLowerCase() != 'pending') return false;
-      if (_requestsFilter == 'approved' && r.status.toLowerCase() != 'approved') return false;
-      if (_requestsFilter == 'rejected' && r.status.toLowerCase() != 'rejected') return false;
+      if (_requestsFilter == 'pending' && r.status.toLowerCase() != 'pending')
+        return false;
+      if (_requestsFilter == 'approved' && r.status.toLowerCase() != 'approved')
+        return false;
+      if (_requestsFilter == 'rejected' && r.status.toLowerCase() != 'rejected')
+        return false;
       return true;
     }).toList();
 
@@ -892,7 +932,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
             child: Row(
               children: [
                 _buildFilterChip(
-                  label: isAr ? 'الكل (${allRequests.length})' : 'All (${allRequests.length})',
+                  label: isAr
+                      ? 'الكل (${allRequests.length})'
+                      : 'All (${allRequests.length})',
                   filterKey: 'all',
                   isAr: isAr,
                 ),
@@ -947,7 +989,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                       final isRejected = req.status.toLowerCase() == 'rejected';
                       final statusColor = isApproved
                           ? const Color(0xFF10B981)
-                          : (isRejected ? const Color(0xFFEF4444) : const Color(0xFFF59E0B));
+                          : (isRejected
+                                ? const Color(0xFFEF4444)
+                                : const Color(0xFFF59E0B));
 
                       final profile = getLeaveVisualProfile(
                         nameAr: req.leaveTypeNameArabic,
@@ -955,7 +999,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                         code: req.leaveTypeCode,
                       );
 
-                      final leaveTitle = req.leaveTypeDisplayName(isAr).isNotEmpty
+                      final leaveTitle =
+                          req.leaveTypeDisplayName(isAr).isNotEmpty
                           ? req.leaveTypeDisplayName(isAr)
                           : (isAr ? 'طلب إجازة' : 'Leave Request');
 
@@ -966,7 +1011,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                           borderRadius: BorderRadius.circular(18),
                           boxShadow: [
                             BoxShadow(
-                              color: profile.primaryColor.withValues(alpha: 0.05),
+                              color: profile.primaryColor.withValues(
+                                alpha: 0.05,
+                              ),
                               blurRadius: 14,
                               offset: const Offset(0, 3),
                             ),
@@ -991,7 +1038,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                     borderRadius: BorderRadius.circular(12),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: profile.primaryColor.withValues(alpha: 0.25),
+                                        color: profile.primaryColor.withValues(
+                                          alpha: 0.25,
+                                        ),
                                         blurRadius: 6,
                                         offset: const Offset(0, 2),
                                       ),
@@ -1017,7 +1066,10 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                   ),
                                 ),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 4,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: statusColor.withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(8),
@@ -1036,7 +1088,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                             ),
 
                             // Applicant Name Tag
-                            if (req.employeeFullName.isNotEmpty || req.employeeNumber.isNotEmpty) ...[
+                            if (req.employeeFullName.isNotEmpty ||
+                                req.employeeNumber.isNotEmpty) ...[
                               const SizedBox(height: 6),
                               Row(
                                 children: [
@@ -1068,13 +1121,17 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
 
                             // Dates & Duration Liquid Pill
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
                               decoration: BoxDecoration(
                                 color: profile.bgTint,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Expanded(
                                     child: Row(
@@ -1149,7 +1206,11 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                               const SizedBox(height: 6),
                               Row(
                                 children: [
-                                  const Icon(Icons.verified_user_outlined, size: 13, color: Color(0xFF059669)),
+                                  const Icon(
+                                    Icons.verified_user_outlined,
+                                    size: 13,
+                                    color: Color(0xFF059669),
+                                  ),
                                   const SizedBox(width: 4),
                                   Text(
                                     '${isAr ? "المعتمد: " : "Approver: "}${req.approverName}',
@@ -1229,7 +1290,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
   // ─────────────────────────────────────────────────────────────────────────
   Widget _buildTypesTabView(AppStrings strings, bool isAr) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: Color(0xFF0C2340)));
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFF0C2340)),
+      );
     }
 
     final types = _leaveTypesList?.data ?? const [];
@@ -1298,11 +1361,7 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                           ),
                         ],
                       ),
-                      child: Icon(
-                        profile.icon,
-                        color: Colors.white,
-                        size: 20,
-                      ),
+                      child: Icon(profile.icon, color: Colors.white, size: 20),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -1318,19 +1377,29 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: (isPaid ? const Color(0xFF10B981) : const Color(0xFFF59E0B))
-                            .withValues(alpha: 0.12),
+                        color:
+                            (isPaid
+                                    ? const Color(0xFF10B981)
+                                    : const Color(0xFFF59E0B))
+                                .withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        isPaid ? strings.paidLeaveLabel : strings.unpaidLeaveLabel,
+                        isPaid
+                            ? strings.paidLeaveLabel
+                            : strings.unpaidLeaveLabel,
                         style: EmporaTheme.font(
                           isArabic: isAr,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
-                          color: isPaid ? const Color(0xFF059669) : const Color(0xFFD97706),
+                          color: isPaid
+                              ? const Color(0xFF059669)
+                              : const Color(0xFFD97706),
                         ),
                       ),
                     ),
@@ -1368,7 +1437,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                         color: const Color(0xFF0284C7),
                         isAr: isAr,
                       ),
-                    if (t.genderRestriction.toLowerCase() != 'both' && t.genderRestriction.isNotEmpty)
+                    if (t.genderRestriction.toLowerCase() != 'both' &&
+                        t.genderRestriction.isNotEmpty)
                       _buildSpecChip(
                         icon: t.genderRestriction.toLowerCase() == 'male'
                             ? Icons.male_rounded
@@ -1445,11 +1515,7 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                 color: const Color(0xFF0C2340).withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                size: 40,
-                color: const Color(0xFF0C2340),
-              ),
+              child: Icon(icon, size: 40, color: const Color(0xFF0C2340)),
             ),
             const SizedBox(height: 16),
             Text(
@@ -1503,7 +1569,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
               final nameAr = t.nameArabic.toLowerCase();
               final nameEn = t.displayName(false).toLowerCase();
               final code = t.code.toLowerCase();
-              return nameAr.contains(query) || nameEn.contains(query) || code.contains(query);
+              return nameAr.contains(query) ||
+                  nameEn.contains(query) ||
+                  code.contains(query);
             }).toList();
 
             return Container(
@@ -1550,9 +1618,7 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              isAr
-                                  ? 'ابحث واختر نوع الإجازة المناسب'
-                                  : 'Search and choose the appropriate leave type',
+                              isAr ? 'ابحث واختر نوع الإجازة المناسب' : 'Search and choose the appropriate leave type',
                               style: EmporaTheme.font(
                                 isArabic: isAr,
                                 fontSize: 12,
@@ -1563,7 +1629,11 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 20,
+                          color: Color(0xFF64748B),
+                        ),
                         onPressed: () => Navigator.of(pickerCtx).pop(),
                       ),
                     ],
@@ -1574,7 +1644,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                     onChanged: (val) => setPickerState(() => searchQuery = val),
                     style: EmporaTheme.font(isArabic: isAr, fontSize: 13.5),
                     decoration: InputDecoration(
-                      hintText: isAr ? 'ابحث عن نوع الإجازة...' : 'Search leave type...',
+                      hintText: isAr
+                          ? 'ابحث عن نوع الإجازة...'
+                          : 'Search leave type...',
                       hintStyle: EmporaTheme.font(
                         isArabic: isAr,
                         fontSize: 13,
@@ -1587,13 +1659,21 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                       ),
                       suffixIcon: searchQuery.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF94A3B8)),
-                              onPressed: () => setPickerState(() => searchQuery = ''),
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: Color(0xFF94A3B8),
+                              ),
+                              onPressed: () =>
+                                  setPickerState(() => searchQuery = ''),
                             )
                           : null,
                       filled: true,
                       fillColor: const Color(0xFFF1F5F9),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
                         borderSide: BorderSide.none,
@@ -1608,10 +1688,16 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.search_off_rounded, size: 44, color: Color(0xFFCBD5E1)),
+                                const Icon(
+                                  Icons.search_off_rounded,
+                                  size: 44,
+                                  color: Color(0xFFCBD5E1),
+                                ),
                                 const SizedBox(height: 10),
                                 Text(
-                                  isAr ? 'لم يتم العثور على أنواع مطابقة' : 'No matching leave types',
+                                  isAr
+                                      ? 'لم يتم العثور على أنواع مطابقة'
+                                      : 'No matching leave types',
                                   style: EmporaTheme.font(
                                     isArabic: isAr,
                                     fontSize: 13,
@@ -1624,7 +1710,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                           )
                         : ListView.separated(
                             itemCount: filteredTypes.length,
-                            separatorBuilder: (ctx, index) => const SizedBox(height: 8),
+                            separatorBuilder: (ctx, index) =>
+                                const SizedBox(height: 8),
                             itemBuilder: (itemCtx, index) {
                               final type = filteredTypes[index];
                               final isSelected = type.id == selectedId;
@@ -1634,10 +1721,11 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                 code: type.code,
                               );
 
-                              final matchingBalance = _leaveBalancesList?.data.firstWhere(
-                                (b) => b.leaveTypeId == type.id,
-                                orElse: () => const LeaveBalance(id: ''),
-                              );
+                              final matchingBalance = _leaveBalancesList?.data
+                                  .firstWhere(
+                                    (b) => b.leaveTypeId == type.id,
+                                    orElse: () => const LeaveBalance(id: ''),
+                                  );
 
                               return InkWell(
                                 onTap: () {
@@ -1647,10 +1735,15 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                 borderRadius: BorderRadius.circular(16),
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 200),
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: isSelected
-                                        ? profile.primaryColor.withValues(alpha: 0.08)
+                                        ? profile.primaryColor.withValues(
+                                            alpha: 0.08,
+                                          )
                                         : const Color(0xFFF8FAFC),
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
@@ -1671,10 +1764,13 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                             end: Alignment.bottomRight,
                                             colors: profile.gradient,
                                           ),
-                                          borderRadius: BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: profile.primaryColor.withValues(alpha: 0.25),
+                                              color: profile.primaryColor
+                                                  .withValues(alpha: 0.25),
                                               blurRadius: 6,
                                               offset: const Offset(0, 2),
                                             ),
@@ -1689,7 +1785,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                       const SizedBox(width: 14),
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               type.displayName(isAr),
@@ -1706,58 +1803,105 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                               runSpacing: 4,
                                               children: [
                                                 Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2,
+                                                      ),
                                                   decoration: BoxDecoration(
                                                     color: type.isPaid
-                                                        ? const Color(0xFFECFDF5)
-                                                        : const Color(0xFFFEF2F2),
-                                                    borderRadius: BorderRadius.circular(6),
+                                                        ? const Color(
+                                                            0xFFECFDF5,
+                                                          )
+                                                        : const Color(
+                                                            0xFFFEF2F2,
+                                                          ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          6,
+                                                        ),
                                                   ),
                                                   child: Text(
                                                     type.isPaid
-                                                        ? (isAr ? 'مدفوعة' : 'Paid')
-                                                        : (isAr ? 'غير مدفوعة' : 'Unpaid'),
+                                                        ? (isAr
+                                                              ? 'مدفوعة'
+                                                              : 'Paid')
+                                                        : (isAr
+                                                              ? 'غير مدفوعة'
+                                                              : 'Unpaid'),
                                                     style: EmporaTheme.font(
                                                       isArabic: isAr,
                                                       fontSize: 10,
-                                                      fontWeight: FontWeight.w700,
+                                                      fontWeight:
+                                                          FontWeight.w700,
                                                       color: type.isPaid
-                                                          ? const Color(0xFF059669)
-                                                          : const Color(0xFFDC2626),
+                                                          ? const Color(
+                                                              0xFF059669,
+                                                            )
+                                                          : const Color(
+                                                              0xFFDC2626,
+                                                            ),
                                                     ),
                                                   ),
                                                 ),
                                                 if (type.maxDays > 0)
                                                   Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 6,
+                                                          vertical: 2,
+                                                        ),
                                                     decoration: BoxDecoration(
-                                                      color: const Color(0xFFF1F5F9),
-                                                      borderRadius: BorderRadius.circular(6),
+                                                      color: const Color(
+                                                        0xFFF1F5F9,
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            6,
+                                                          ),
                                                     ),
                                                     child: Text(
                                                       '${isAr ? "الحد الأقصى:" : "Max:"} ${type.maxDays}d',
                                                       style: EmporaTheme.font(
                                                         isArabic: isAr,
                                                         fontSize: 10,
-                                                        fontWeight: FontWeight.w700,
-                                                        color: const Color(0xFF475569),
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: const Color(
+                                                          0xFF475569,
+                                                        ),
                                                       ),
                                                     ),
                                                   ),
-                                                if (matchingBalance != null && matchingBalance.id.isNotEmpty)
+                                                if (matchingBalance != null &&
+                                                    matchingBalance
+                                                        .id
+                                                        .isNotEmpty)
                                                   Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 6,
+                                                          vertical: 2,
+                                                        ),
                                                     decoration: BoxDecoration(
-                                                      color: const Color(0xFFEEF2FF),
-                                                      borderRadius: BorderRadius.circular(6),
+                                                      color: const Color(
+                                                        0xFFEEF2FF,
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            6,
+                                                          ),
                                                     ),
                                                     child: Text(
                                                       '${isAr ? "المتاح:" : "Available:"} ${matchingBalance.remaining.toStringAsFixed(1)}d',
                                                       style: EmporaTheme.font(
                                                         isArabic: isAr,
                                                         fontSize: 10,
-                                                        fontWeight: FontWeight.w700,
-                                                        color: const Color(0xFF0C2340),
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: const Color(
+                                                          0xFF0C2340,
+                                                        ),
                                                       ),
                                                     ),
                                                   ),
@@ -1814,19 +1958,41 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
       builder: (pickerCtx) {
         DateTime tempStart = initialStart;
         DateTime? tempEnd = initialEnd;
-        DateTime displayedMonth = DateTime(initialStart.year, initialStart.month, 1);
-        final today = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+        DateTime displayedMonth = DateTime(
+          initialStart.year,
+          initialStart.month,
+          1,
+        );
+        final today = DateTime(
+          DateTime.now().year,
+          DateTime.now().month,
+          DateTime.now().day,
+        );
 
         return StatefulBuilder(
           builder: (pickerCtx, setCalendarState) {
             final effectiveEnd = tempEnd ?? tempStart;
             final totalDays = effectiveEnd.difference(tempStart).inDays + 1;
 
-            final daysInMonth = DateTime(displayedMonth.year, displayedMonth.month + 1, 0).day;
-            final firstWeekday = DateTime(displayedMonth.year, displayedMonth.month, 1).weekday % 7; // 0=Sun, 6=Sat
+            final daysInMonth = DateTime(
+              displayedMonth.year,
+              displayedMonth.month + 1,
+              0,
+            ).day;
+            final firstWeekday =
+                DateTime(displayedMonth.year, displayedMonth.month, 1).weekday %
+                7; // 0=Sun, 6=Sat
 
             final weekdaysEn = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-            final weekdaysAr = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+            final weekdaysAr = [
+              'أحد',
+              'إثنين',
+              'ثلاثاء',
+              'أربعاء',
+              'خميس',
+              'جمعة',
+              'سبت',
+            ];
 
             return Container(
               height: MediaQuery.of(pickerCtx).size.height * 0.78,
@@ -1865,7 +2031,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              isAr ? 'تحديد فترة الإجازة' : 'Select Leave Period',
+                              isAr
+                                  ? 'تحديد فترة الإجازة'
+                                  : 'Select Leave Period',
                               style: EmporaTheme.font(
                                 isArabic: isAr,
                                 isHeading: true,
@@ -1889,7 +2057,11 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 20,
+                          color: Color(0xFF64748B),
+                        ),
                         onPressed: () => Navigator.of(pickerCtx).pop(),
                       ),
                     ],
@@ -1898,7 +2070,10 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
 
                   // Live Preview Card (Continuous Dates + Total Days Badge)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
@@ -1909,7 +2084,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                       border: Border.all(color: const Color(0xFFBAE6FD)),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF0C2340).withValues(alpha: 0.08),
+                          color: const Color(0xFF0C2340)
+                              .withValues(alpha: 0.08),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -1952,7 +2128,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
-                            isAr ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
+                            isAr
+                                ? Icons.arrow_back_rounded
+                                : Icons.arrow_forward_rounded,
                             size: 15,
                             color: const Color(0xFF0C2340),
                           ),
@@ -1989,14 +2167,21 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                         ),
                         // Days Preview Badge
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             gradient: EmporaTheme.buttonGradient,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.6)),
+                            border: Border.all(
+                              color: const Color(0xFFD4AF37)
+                                  .withValues(alpha: 0.6),
+                            ),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF07152B).withValues(alpha: 0.3),
+                                color: const Color(0xFF07152B)
+                                    .withValues(alpha: 0.3),
                                 blurRadius: 6,
                                 offset: const Offset(0, 2),
                               ),
@@ -2028,11 +2213,19 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                             color: const Color(0xFFF1F5F9),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.chevron_left_rounded, size: 20, color: Color(0xFF334155)),
+                          child: const Icon(
+                            Icons.chevron_left_rounded,
+                            size: 20,
+                            color: Color(0xFF334155),
+                          ),
                         ),
                         onPressed: () {
                           setCalendarState(() {
-                            displayedMonth = DateTime(displayedMonth.year, displayedMonth.month - 1, 1);
+                            displayedMonth = DateTime(
+                              displayedMonth.year,
+                              displayedMonth.month - 1,
+                              1,
+                            );
                           });
                         },
                       ),
@@ -2057,11 +2250,19 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                             color: const Color(0xFFF1F5F9),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF334155)),
+                          child: const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 20,
+                            color: Color(0xFF334155),
+                          ),
                         ),
                         onPressed: () {
                           setCalendarState(() {
-                            displayedMonth = DateTime(displayedMonth.year, displayedMonth.month + 1, 1);
+                            displayedMonth = DateTime(
+                              displayedMonth.year,
+                              displayedMonth.month + 1,
+                              1,
+                            );
                           });
                         },
                       ),
@@ -2093,35 +2294,44 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                   Expanded(
                     child: GridView.builder(
                       physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 7,
-                        mainAxisSpacing: 4,
-                        crossAxisSpacing: 0,
-                        childAspectRatio: 1.1,
-                      ),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 7,
+                            mainAxisSpacing: 4,
+                            crossAxisSpacing: 0,
+                            childAspectRatio: 1.1,
+                          ),
                       itemCount: firstWeekday + daysInMonth,
                       itemBuilder: (gridCtx, index) {
                         if (index < firstWeekday) {
                           return const SizedBox();
                         }
                         final dayNumber = index - firstWeekday + 1;
-                        final cellDate = DateTime(displayedMonth.year, displayedMonth.month, dayNumber);
+                        final cellDate = DateTime(
+                          displayedMonth.year,
+                          displayedMonth.month,
+                          dayNumber,
+                        );
                         final isPast = cellDate.isBefore(today);
 
-                        final isStart = cellDate.year == tempStart.year &&
+                        final isStart =
+                            cellDate.year == tempStart.year &&
                             cellDate.month == tempStart.month &&
                             cellDate.day == tempStart.day;
 
-                        final isEnd = tempEnd != null &&
+                        final isEnd =
+                            tempEnd != null &&
                             cellDate.year == tempEnd!.year &&
                             cellDate.month == tempEnd!.month &&
                             cellDate.day == tempEnd!.day;
 
-                        final isInBetween = tempEnd != null &&
+                        final isInBetween =
+                            tempEnd != null &&
                             cellDate.isAfter(tempStart) &&
                             cellDate.isBefore(tempEnd!);
 
-                        final hasMultiDayRange = tempEnd != null &&
+                        final hasMultiDayRange =
+                            tempEnd != null &&
                             !tempEnd!.isAtSameMomentAs(tempStart);
 
                         final col = index % 7;
@@ -2202,14 +2412,23 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                         child: Container(
                                           decoration: BoxDecoration(
                                             color: const Color(0xFFDCE7FE),
-                                            borderRadius: BorderRadiusDirectional.horizontal(
-                                              start: (isStartOfRow || isFirstDayOfMonth)
-                                                  ? const Radius.circular(20)
-                                                  : Radius.zero,
-                                              end: (isEndOfRow || isLastDayOfMonth)
-                                                  ? const Radius.circular(20)
-                                                  : Radius.zero,
-                                            ),
+                                            borderRadius:
+                                                BorderRadiusDirectional.horizontal(
+                                                  start:
+                                                      (isStartOfRow ||
+                                                          isFirstDayOfMonth)
+                                                      ? const Radius.circular(
+                                                          20,
+                                                        )
+                                                      : Radius.zero,
+                                                  end:
+                                                      (isEndOfRow ||
+                                                          isLastDayOfMonth)
+                                                      ? const Radius.circular(
+                                                          20,
+                                                        )
+                                                      : Radius.zero,
+                                                ),
                                           ),
                                         ),
                                       ),
@@ -2224,14 +2443,19 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                           ? const LinearGradient(
                                               begin: Alignment.topLeft,
                                               end: Alignment.bottomRight,
-                                              colors: [Color(0xFF07152B), Color(0xFF0C2340), Color(0xFF133863)],
+                                              colors: [
+                                                Color(0xFF07152B),
+                                                Color(0xFF0C2340),
+                                                Color(0xFF133863),
+                                              ],
                                             )
                                           : null,
                                       shape: BoxShape.circle,
                                       boxShadow: (isStart || isEnd)
                                           ? [
                                               BoxShadow(
-                                                color: const Color(0xFF07152B).withValues(alpha: 0.35),
+                                                color: const Color(0xFF07152B)
+                                                    .withValues(alpha: 0.35),
                                                 blurRadius: 6,
                                                 offset: const Offset(0, 2),
                                               ),
@@ -2244,16 +2468,21 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                         style: EmporaTheme.font(
                                           isArabic: isAr,
                                           fontSize: 13,
-                                          fontWeight: (isStart || isEnd || isInBetween)
+                                          fontWeight:
+                                              (isStart || isEnd || isInBetween)
                                               ? FontWeight.w900
                                               : FontWeight.w600,
                                           color: (isStart || isEnd)
                                               ? Colors.white
                                               : (isPast
-                                                  ? const Color(0xFFCBD5E1)
-                                                  : (isInBetween
-                                                      ? const Color(0xFF1E1B4B)
-                                                      : const Color(0xFF1E293B))),
+                                                    ? const Color(0xFFCBD5E1)
+                                                    : (isInBetween
+                                                          ? const Color(
+                                                              0xFF1E1B4B,
+                                                            )
+                                                          : const Color(
+                                                              0xFF1E293B,
+                                                            ))),
                                         ),
                                       ),
                                     ),
@@ -2349,7 +2578,10 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
     );
   }
 
-  Widget _buildPresetChip({required String label, required VoidCallback onTap}) {
+  Widget _buildPresetChip({
+    required String label,
+    required VoidCallback onTap,
+  }) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
@@ -2422,7 +2654,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
       required String type,
       String? localPath,
       Uint8List? bytes,
-    }) onDocumentSelected,
+    })
+    onDocumentSelected,
   }) {
     showModalBottomSheet(
       context: context,
@@ -2565,7 +2798,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              isAr ? 'إرفاق مستند الإجازة' : 'Attach Leave Document',
+                              isAr
+                                  ? 'إرفاق مستند الإجازة'
+                                  : 'Attach Leave Document',
                               style: EmporaTheme.font(
                                 isArabic: isAr,
                                 isHeading: true,
@@ -2589,8 +2824,14 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
-                        onPressed: isPreparingFile ? null : () => Navigator.of(pickerCtx).pop(),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 20,
+                          color: Color(0xFF64748B),
+                        ),
+                        onPressed: isPreparingFile
+                            ? null
+                            : () => Navigator.of(pickerCtx).pop(),
                       ),
                     ],
                   ),
@@ -2599,7 +2840,10 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                   if (isPreparingFile) ...[
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
                       margin: const EdgeInsets.only(bottom: 12),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF0F7FF),
@@ -2638,7 +2882,10 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                   if (pickerError != null) ...[
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
                       margin: const EdgeInsets.only(bottom: 12),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFEF2F2),
@@ -2647,7 +2894,11 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.error_outline_rounded, size: 16, color: Color(0xFFDC2626)),
+                          const Icon(
+                            Icons.error_outline_rounded,
+                            size: 16,
+                            color: Color(0xFFDC2626),
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -2699,16 +2950,24 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                               },
                               borderRadius: BorderRadius.circular(14),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFF1F5F9),
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                                  border: Border.all(
+                                    color: const Color(0xFFE2E8F0),
+                                  ),
                                 ),
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.camera_alt_rounded, color: Color(0xFF0C2340), size: 22),
+                                    const Icon(
+                                      Icons.camera_alt_rounded,
+                                      color: Color(0xFF0C2340),
+                                      size: 22,
+                                    ),
                                     const SizedBox(height: 4),
                                     Text(
                                       isAr ? 'الكاميرا' : 'Camera',
@@ -2753,16 +3012,24 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                               },
                               borderRadius: BorderRadius.circular(14),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFF1F5F9),
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                                  border: Border.all(
+                                    color: const Color(0xFFE2E8F0),
+                                  ),
                                 ),
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.photo_library_rounded, color: Color(0xFF0284C7), size: 22),
+                                    const Icon(
+                                      Icons.photo_library_rounded,
+                                      color: Color(0xFF0284C7),
+                                      size: 22,
+                                    ),
                                     const SizedBox(height: 4),
                                     Text(
                                       isAr ? 'المعرض' : 'Gallery',
@@ -2787,11 +3054,25 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                 try {
                                   final file = await FilePicker.pickFile(
                                     type: FileType.custom,
-                                    allowedExtensions: ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'webp'],
+                                    allowedExtensions: [
+                                      'pdf',
+                                      'doc',
+                                      'docx',
+                                      'jpg',
+                                      'jpeg',
+                                      'png',
+                                      'webp',
+                                    ],
                                   );
                                   if (file != null) {
-                                    final ext = file.extension?.toLowerCase() ?? '';
-                                    final isImg = ['jpg', 'jpeg', 'png', 'webp'].contains(ext);
+                                    final ext =
+                                        file.extension?.toLowerCase() ?? '';
+                                    final isImg = [
+                                      'jpg',
+                                      'jpeg',
+                                      'png',
+                                      'webp',
+                                    ].contains(ext);
                                     await handlePickedMedia(
                                       name: file.name,
                                       type: isImg ? 'image' : 'pdf',
@@ -2805,16 +3086,24 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                               },
                               borderRadius: BorderRadius.circular(14),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFF1F5F9),
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                                  border: Border.all(
+                                    color: const Color(0xFFE2E8F0),
+                                  ),
                                 ),
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.folder_open_rounded, color: Color(0xFF059669), size: 22),
+                                    const Icon(
+                                      Icons.folder_open_rounded,
+                                      color: Color(0xFF059669),
+                                      size: 22,
+                                    ),
                                     const SizedBox(height: 4),
                                     Text(
                                       isAr ? 'ملف / PDF' : 'Files/PDF',
@@ -2834,10 +3123,10 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                       ),
                     ),
                   ),
-              const SizedBox(height: 14),
+                  const SizedBox(height: 14),
 
-              // ── Commented Out Presets and Direct Link (Per User Request) ──
-              /*
+                  // ── Commented Out Presets and Direct Link (Per User Request) ──
+                  /*
               // Divider between upload sources & presets
               Row(
                 children: [
@@ -3016,7 +3305,7 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                 ),
               ),
               */
-            ],
+                ],
               ),
             );
           },
@@ -3038,7 +3327,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
     required bool isUploading,
     required VoidCallback onClose,
   }) {
-    final isImage = fileType == 'image' ||
+    final isImage =
+        fileType == 'image' ||
         fileName.toLowerCase().endsWith('.jpg') ||
         fileName.toLowerCase().endsWith('.jpeg') ||
         fileName.toLowerCase().endsWith('.png') ||
@@ -3076,7 +3366,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(
-                        isImage ? Icons.image_rounded : Icons.picture_as_pdf_rounded,
+                        isImage
+                            ? Icons.image_rounded
+                            : Icons.picture_as_pdf_rounded,
                         color: const Color(0xFF0C2340),
                         size: 16,
                       ),
@@ -3117,7 +3409,11 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                         ),
                       ),
                       const SizedBox(width: 2),
-                      const Icon(Icons.close_rounded, size: 14, color: Color(0xFF64748B)),
+                      const Icon(
+                        Icons.close_rounded,
+                        size: 14,
+                        color: Color(0xFF64748B),
+                      ),
                     ],
                   ),
                 ),
@@ -3145,20 +3441,20 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                 _buildPreviewPlaceholder(isAr, fileName),
                           )
                         : (localPath != null && File(localPath).existsSync())
-                            ? Image.file(
-                                File(localPath),
-                                fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    _buildPreviewPlaceholder(isAr, fileName),
-                              )
-                            : remoteUrl.isNotEmpty && remoteUrl.startsWith('http')
-                                ? Image.network(
-                                    remoteUrl,
-                                    fit: BoxFit.contain,
-                                    errorBuilder: (context, error, stackTrace) =>
-                                        _buildPreviewPlaceholder(isAr, fileName),
-                                  )
-                                : _buildPreviewPlaceholder(isAr, fileName),
+                        ? Image.file(
+                            File(localPath),
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) =>
+                                _buildPreviewPlaceholder(isAr, fileName),
+                          )
+                        : remoteUrl.isNotEmpty && remoteUrl.startsWith('http')
+                        ? Image.network(
+                            remoteUrl,
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) =>
+                                _buildPreviewPlaceholder(isAr, fileName),
+                          )
+                        : _buildPreviewPlaceholder(isAr, fileName),
                   ),
                 ),
               ),
@@ -3181,7 +3477,11 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                       color: const Color(0xFFFEE2E2),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.picture_as_pdf_rounded, color: Color(0xFFEF4444), size: 24),
+                    child: const Icon(
+                      Icons.picture_as_pdf_rounded,
+                      color: Color(0xFFEF4444),
+                      size: 24,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -3202,10 +3502,16 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                         const SizedBox(height: 2),
                         Row(
                           children: [
-                            const Icon(Icons.verified_rounded, size: 12, color: Color(0xFF059669)),
+                            const Icon(
+                              Icons.verified_rounded,
+                              size: 12,
+                              color: Color(0xFF059669),
+                            ),
                             const SizedBox(width: 4),
                             Text(
-                              isAr ? 'مستند رسمي معتمد جاهز للإرسال' : 'Verified document ready for submission',
+                              isAr
+                                  ? 'مستند رسمي معتمد جاهز للإرسال'
+                                  : 'Verified document ready for submission',
                               style: EmporaTheme.font(
                                 isArabic: isAr,
                                 fontSize: 10.5,
@@ -3234,11 +3540,19 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.insert_drive_file_rounded, size: 36, color: Color(0xFF94A3B8)),
+          const Icon(
+            Icons.insert_drive_file_rounded,
+            size: 36,
+            color: Color(0xFF94A3B8),
+          ),
           const SizedBox(height: 6),
           Text(
             fileName,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontSize: 12,
+              color: Color(0xFF64748B),
+              fontWeight: FontWeight.w600,
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -3249,14 +3563,36 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
 
   String _formatMonthYear(DateTime date, bool isAr) {
     const enMonths = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
     const arMonths = [
-      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+      'يناير',
+      'فبراير',
+      'مارس',
+      'أبريل',
+      'مايو',
+      'يونيو',
+      'يوليو',
+      'أغسطس',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر',
     ];
-    final monthName = isAr ? arMonths[date.month - 1] : enMonths[date.month - 1];
+    final monthName = isAr
+        ? arMonths[date.month - 1]
+        : enMonths[date.month - 1];
     return '$monthName ${date.year}';
   }
 
@@ -3269,7 +3605,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            isAr ? 'لا توجد أنواع إجازات متاحة للتقديم' : 'No leave types available',
+            isAr
+                ? 'لا توجد أنواع إجازات متاحة للتقديم'
+                : 'No leave types available',
             style: EmporaTheme.font(isArabic: isAr),
           ),
         ),
@@ -3360,7 +3698,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
-                              color: profile.primaryColor.withValues(alpha: 0.25),
+                              color: profile.primaryColor.withValues(
+                                alpha: 0.25,
+                              ),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -3386,7 +3726,11 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 20,
+                          color: Color(0xFF64748B),
+                        ),
                         onPressed: () => Navigator.of(ctx).pop(),
                       ),
                     ],
@@ -3427,11 +3771,16 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                             );
                           },
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF8FAFC),
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                              ),
                             ),
                             child: Row(
                               children: [
@@ -3447,7 +3796,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                     borderRadius: BorderRadius.circular(10),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: profile.primaryColor.withValues(alpha: 0.25),
+                                        color: profile.primaryColor.withValues(
+                                          alpha: 0.25,
+                                        ),
                                         blurRadius: 4,
                                         offset: const Offset(0, 2),
                                       ),
@@ -3462,7 +3813,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         selectedType.displayName(isAr),
@@ -3477,17 +3829,23 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                       Row(
                                         children: [
                                           Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 5,
+                                              vertical: 1.5,
+                                            ),
                                             decoration: BoxDecoration(
                                               color: selectedType.isPaid
                                                   ? const Color(0xFFECFDF5)
                                                   : const Color(0xFFFEF2F2),
-                                              borderRadius: BorderRadius.circular(4),
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
                                             ),
                                             child: Text(
                                               selectedType.isPaid
                                                   ? (isAr ? 'مدفوعة' : 'Paid')
-                                                  : (isAr ? 'غير مدفوعة' : 'Unpaid'),
+                                                  : (isAr
+                                                        ? 'غير مدفوعة'
+                                                        : 'Unpaid'),
                                               style: EmporaTheme.font(
                                                 isArabic: isAr,
                                                 fontSize: 9.5,
@@ -3520,7 +3878,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                                    border: Border.all(
+                                      color: const Color(0xFFE2E8F0),
+                                    ),
                                   ),
                                   child: const Icon(
                                     Icons.keyboard_arrow_down_rounded,
@@ -3534,11 +3894,16 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                         ),
 
                         // Balance Tip if available
-                        if (matchingBalance != null && matchingBalance.id.isNotEmpty) ...[
+                        if (matchingBalance != null &&
+                            matchingBalance.id.isNotEmpty) ...[
                           const SizedBox(height: 6),
                           Row(
                             children: [
-                              const Icon(Icons.info_outline_rounded, size: 13, color: Color(0xFF059669)),
+                              const Icon(
+                                Icons.info_outline_rounded,
+                                size: 13,
+                                color: Color(0xFF059669),
+                              ),
                               const SizedBox(width: 4),
                               Text(
                                 '${isAr ? "الرصيد المتاح: " : "Available Balance: "}${matchingBalance.remaining.toStringAsFixed(1)} ${isAr ? "يوم" : "days"}',
@@ -3592,13 +3957,22 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                               },
                               borderRadius: BorderRadius.circular(8),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 2,
+                                ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.edit_calendar_rounded, size: 14, color: Color(0xFF0C2340)),
+                                    const Icon(
+                                      Icons.edit_calendar_rounded,
+                                      size: 14,
+                                      color: Color(0xFF0C2340),
+                                    ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      isAr ? 'تعديل بالتقويم' : 'Edit in Calendar',
+                                      isAr
+                                          ? 'تعديل بالتقويم'
+                                          : 'Edit in Calendar',
                                       style: EmporaTheme.font(
                                         isArabic: isAr,
                                         fontSize: 11,
@@ -3633,11 +4007,16 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                             );
                           },
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF8FAFC),
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                              ),
                             ),
                             child: Column(
                               children: [
@@ -3646,36 +4025,57 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                     // Start Date Box
                                     Expanded(
                                       child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 8,
+                                        ),
                                         decoration: BoxDecoration(
                                           color: Colors.white,
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(color: const Color(0xFFF1F5F9)),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          border: Border.all(
+                                            color: const Color(0xFFF1F5F9),
+                                          ),
                                         ),
                                         child: Row(
                                           children: [
-                                            const Icon(Icons.calendar_today_rounded, size: 16, color: Color(0xFF0C2340)),
+                                            const Icon(
+                                              Icons.calendar_today_rounded,
+                                              size: 16,
+                                              color: Color(0xFF0C2340),
+                                            ),
                                             const SizedBox(width: 8),
                                             Expanded(
                                               child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
                                                 children: [
                                                   Text(
                                                     strings.startDateLabel,
                                                     style: EmporaTheme.font(
                                                       isArabic: isAr,
                                                       fontSize: 10,
-                                                      fontWeight: FontWeight.w700,
-                                                      color: const Color(0xFF64748B),
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: const Color(
+                                                        0xFF64748B,
+                                                      ),
                                                     ),
                                                   ),
                                                   Text(
-                                                    _formatDate(startDate.toIso8601String()),
+                                                    _formatDate(
+                                                      startDate
+                                                          .toIso8601String(),
+                                                    ),
                                                     style: EmporaTheme.font(
                                                       isArabic: isAr,
                                                       fontSize: 12.5,
-                                                      fontWeight: FontWeight.w800,
-                                                      color: const Color(0xFF0F172A),
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color: const Color(
+                                                        0xFF0F172A,
+                                                      ),
                                                     ),
                                                   ),
                                                 ],
@@ -3686,9 +4086,13 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                       ),
                                     ),
                                     Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
                                       child: Icon(
-                                        isAr ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
+                                        isAr
+                                            ? Icons.arrow_back_rounded
+                                            : Icons.arrow_forward_rounded,
                                         size: 16,
                                         color: const Color(0xFF94A3B8),
                                       ),
@@ -3696,36 +4100,56 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                     // End Date Box
                                     Expanded(
                                       child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 8,
+                                        ),
                                         decoration: BoxDecoration(
                                           color: Colors.white,
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(color: const Color(0xFFF1F5F9)),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          border: Border.all(
+                                            color: const Color(0xFFF1F5F9),
+                                          ),
                                         ),
                                         child: Row(
                                           children: [
-                                            const Icon(Icons.event_available_rounded, size: 16, color: Color(0xFF0C2340)),
+                                            const Icon(
+                                              Icons.event_available_rounded,
+                                              size: 16,
+                                              color: Color(0xFF0C2340),
+                                            ),
                                             const SizedBox(width: 8),
                                             Expanded(
                                               child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
                                                 children: [
                                                   Text(
                                                     strings.endDateLabel,
                                                     style: EmporaTheme.font(
                                                       isArabic: isAr,
                                                       fontSize: 10,
-                                                      fontWeight: FontWeight.w700,
-                                                      color: const Color(0xFF64748B),
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: const Color(
+                                                        0xFF64748B,
+                                                      ),
                                                     ),
                                                   ),
                                                   Text(
-                                                    _formatDate(endDate.toIso8601String()),
+                                                    _formatDate(
+                                                      endDate.toIso8601String(),
+                                                    ),
                                                     style: EmporaTheme.font(
                                                       isArabic: isAr,
                                                       fontSize: 12.5,
-                                                      fontWeight: FontWeight.w800,
-                                                      color: const Color(0xFF0F172A),
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color: const Color(
+                                                        0xFF0F172A,
+                                                      ),
                                                     ),
                                                   ),
                                                 ],
@@ -3740,29 +4164,41 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                 const SizedBox(height: 10),
                                 // Total Days Banner
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFEEF2FF),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
                                       Expanded(
                                         child: Row(
                                           children: [
-                                            const Icon(Icons.date_range_rounded, size: 14, color: Color(0xFF0C2340)),
+                                            const Icon(
+                                              Icons.date_range_rounded,
+                                              size: 14,
+                                              color: Color(0xFF0C2340),
+                                            ),
                                             const SizedBox(width: 6),
                                             Flexible(
                                               child: Text(
-                                                isAr ? 'إجمالي أيام الإجازة:' : 'Total Leave Days:',
+                                                isAr
+                                                    ? 'إجمالي أيام الإجازة:'
+                                                    : 'Total Leave Days:',
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: EmporaTheme.font(
                                                   isArabic: isAr,
                                                   fontSize: 11.5,
                                                   fontWeight: FontWeight.w700,
-                                                  color: const Color(0xFF0C2340),
+                                                  color: const Color(
+                                                    0xFF0C2340,
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -3814,20 +4250,32 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                           },
                           style: EmporaTheme.font(isArabic: isAr, fontSize: 13),
                           decoration: InputDecoration(
-                            hintText: isAr ? 'أدخل سبب الإجازة...' : 'Enter reason for leave...',
-                            hintStyle: EmporaTheme.font(isArabic: isAr, fontSize: 12.5, color: const Color(0xFF94A3B8)),
+                            hintText: isAr
+                                ? 'أدخل سبب الإجازة...'
+                                : 'Enter reason for leave...',
+                            hintStyle: EmporaTheme.font(
+                              isArabic: isAr,
+                              fontSize: 12.5,
+                              color: const Color(0xFF94A3B8),
+                            ),
                             filled: true,
                             fillColor: const Color(0xFFF8FAFC),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
                               borderSide: inlineValidationError != null
-                                  ? const BorderSide(color: Color(0xFFEF4444), width: 1.5)
+                                  ? const BorderSide(
+                                      color: Color(0xFFEF4444),
+                                      width: 1.5,
+                                    )
                                   : BorderSide.none,
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
                               borderSide: inlineValidationError != null
-                                  ? const BorderSide(color: Color(0xFFEF4444), width: 1.5)
+                                  ? const BorderSide(
+                                      color: Color(0xFFEF4444),
+                                      width: 1.5,
+                                    )
                                   : BorderSide.none,
                             ),
                             focusedBorder: OutlineInputBorder(
@@ -3848,8 +4296,12 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                           children: [
                             Text(
                               selectedType.requiresAttachment
-                                  ? (isAr ? 'المستند المطلوب *' : 'Required Document *')
-                                  : (isAr ? 'مرفق المستند (اختياري)' : 'Document Attachment (Optional)'),
+                                  ? (isAr
+                                        ? 'المستند المطلوب *'
+                                        : 'Required Document *')
+                                  : (isAr
+                                        ? 'مرفق المستند (اختياري)'
+                                        : 'Document Attachment (Optional)'),
                               style: EmporaTheme.font(
                                 isArabic: isAr,
                                 fontSize: 12,
@@ -3861,7 +4313,10 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                             ),
                             const SizedBox(width: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 1.5,
+                              ),
                               decoration: BoxDecoration(
                                 color: selectedType.requiresAttachment
                                     ? const Color(0xFFFEF2F2)
@@ -3875,7 +4330,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                               ),
                               child: Text(
                                 selectedType.requiresAttachment
-                                    ? (isAr ? 'إلزامي حسب نوع الإجازة' : 'Mandatory by policy')
+                                    ? (isAr
+                                          ? 'إلزامي حسب نوع الإجازة'
+                                          : 'Mandatory by policy')
                                     : (isAr ? 'اختياري' : 'Optional'),
                                 style: EmporaTheme.font(
                                   isArabic: isAr,
@@ -3892,15 +4349,24 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                         if (selectedType.requiresAttachment) ...[
                           const SizedBox(height: 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 7,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFFFBEB),
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFFDE68A)),
+                              border: Border.all(
+                                color: const Color(0xFFFDE68A),
+                              ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.info_outline_rounded, size: 14, color: Color(0xFFD97706)),
+                                const Icon(
+                                  Icons.info_outline_rounded,
+                                  size: 14,
+                                  color: Color(0xFFD97706),
+                                ),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
@@ -3922,9 +4388,13 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                         const SizedBox(height: 8),
 
                         // IF A DOCUMENT IS UPLOADING OR ATTACHED: SHOW PROMINENT STATUS CARD
-                        if (isUploadingAttachment || attachmentController.text.isNotEmpty) ...[
+                        if (isUploadingAttachment ||
+                            attachmentController.text.isNotEmpty) ...[
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
                             decoration: BoxDecoration(
                               color: isUploadingAttachment
                                   ? const Color(0xFFF0F7FF)
@@ -3937,10 +4407,11 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: (isUploadingAttachment
-                                          ? const Color(0xFF0284C7)
-                                          : const Color(0xFF10B981))
-                                      .withValues(alpha: 0.10),
+                                  color:
+                                      (isUploadingAttachment
+                                              ? const Color(0xFF0284C7)
+                                              : const Color(0xFF10B981))
+                                          .withValues(alpha: 0.10),
                                   blurRadius: 8,
                                   offset: const Offset(0, 2),
                                 ),
@@ -3972,13 +4443,20 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Text(
                                             attachedFileName ??
-                                                (attachmentController.text.isNotEmpty
-                                                    ? attachmentController.text.split('/').last
-                                                    : (isAr ? 'مستند مرفق' : 'Attachment')),
+                                                (attachmentController
+                                                        .text
+                                                        .isNotEmpty
+                                                    ? attachmentController.text
+                                                          .split('/')
+                                                          .last
+                                                    : (isAr
+                                                          ? 'مستند مرفق'
+                                                          : 'Attachment')),
                                             style: EmporaTheme.font(
                                               isArabic: isAr,
                                               fontSize: 13,
@@ -3992,53 +4470,76 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                           Row(
                                             children: [
                                               if (attachedFileSize != null &&
-                                                  attachedFileSize!.isNotEmpty) ...[
+                                                  attachedFileSize!
+                                                      .isNotEmpty) ...[
                                                 Text(
                                                   attachedFileSize!,
                                                   style: EmporaTheme.font(
                                                     isArabic: isAr,
                                                     fontSize: 10.5,
                                                     fontWeight: FontWeight.w600,
-                                                    color: const Color(0xFF64748B),
+                                                    color: const Color(
+                                                      0xFF64748B,
+                                                    ),
                                                   ),
                                                 ),
                                                 const SizedBox(width: 8),
                                               ],
                                               Container(
-                                                padding: const EdgeInsets.symmetric(
-                                                    horizontal: 6, vertical: 1.5),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 1.5,
+                                                    ),
                                                 decoration: BoxDecoration(
                                                   color: isUploadingAttachment
                                                       ? const Color(0xFFDBEAFE)
                                                       : const Color(0xFFDCFCE7),
-                                                  borderRadius: BorderRadius.circular(4),
+                                                  borderRadius:
+                                                      BorderRadius.circular(4),
                                                 ),
                                                 child: Row(
-                                                  mainAxisSize: MainAxisSize.min,
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
                                                   children: [
                                                     Icon(
                                                       isUploadingAttachment
-                                                          ? Icons.cloud_sync_rounded
-                                                          : Icons.check_circle_rounded,
+                                                          ? Icons
+                                                                .cloud_sync_rounded
+                                                          : Icons
+                                                                .check_circle_rounded,
                                                       size: 11,
-                                                      color: isUploadingAttachment
-                                                          ? const Color(0xFF1D4ED8)
-                                                          : const Color(0xFF059669),
+                                                      color:
+                                                          isUploadingAttachment
+                                                          ? const Color(
+                                                              0xFF1D4ED8,
+                                                            )
+                                                          : const Color(
+                                                              0xFF059669,
+                                                            ),
                                                     ),
                                                     const SizedBox(width: 3),
                                                     Text(
                                                       isUploadingAttachment
-                                                          ? (isAr ? 'جارِ الرفع...' : 'Uploading...')
+                                                          ? (isAr
+                                                                ? 'جارِ الرفع...'
+                                                                : 'Uploading...')
                                                           : (isAr
-                                                              ? 'تم الإرفاق بنجاح'
-                                                              : 'Attached & Ready'),
+                                                                ? 'تم الإرفاق بنجاح'
+                                                                : 'Attached & Ready'),
                                                       style: EmporaTheme.font(
                                                         isArabic: isAr,
                                                         fontSize: 9.5,
-                                                        fontWeight: FontWeight.w700,
-                                                        color: isUploadingAttachment
-                                                            ? const Color(0xFF1D4ED8)
-                                                            : const Color(0xFF059669),
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color:
+                                                            isUploadingAttachment
+                                                            ? const Color(
+                                                                0xFF1D4ED8,
+                                                              )
+                                                            : const Color(
+                                                                0xFF059669,
+                                                              ),
                                                       ),
                                                     ),
                                                   ],
@@ -4057,16 +4558,22 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                         color: const Color(0xFF0C2340),
                                         size: 20,
                                       ),
-                                      tooltip: isAr ? 'معاينة المرفق' : 'Preview Attachment',
+                                      tooltip: isAr
+                                          ? 'معاينة المرفق'
+                                          : 'Preview Attachment',
                                       onPressed: () {
                                         setModalState(() {
-                                          showInPlacePreview = !showInPlacePreview;
+                                          showInPlacePreview =
+                                              !showInPlacePreview;
                                         });
                                       },
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.delete_outline_rounded,
-                                          color: Color(0xFFEF4444), size: 20),
+                                      icon: const Icon(
+                                        Icons.delete_outline_rounded,
+                                        color: Color(0xFFEF4444),
+                                        size: 20,
+                                      ),
                                       onPressed: () {
                                         setModalState(() {
                                           uploadRequestId++;
@@ -4090,8 +4597,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                     child: const LinearProgressIndicator(
                                       minHeight: 3.5,
                                       backgroundColor: Color(0xFFDBEAFE),
-                                      valueColor:
-                                          AlwaysStoppedAnimation<Color>(Color(0xFF0284C7)),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Color(0xFF0284C7),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -4103,9 +4611,14 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                             const SizedBox(height: 10),
                             _buildInPlaceAttachmentPreview(
                               isAr: isAr,
-                              fileName: attachedFileName ?? attachmentController.text.split('/').last,
-                              fileType: attachedFileType ??
-                                  (attachmentController.text.endsWith('.pdf') ? 'pdf' : 'image'),
+                              fileName:
+                                  attachedFileName ??
+                                  attachmentController.text.split('/').last,
+                              fileType:
+                                  attachedFileType ??
+                                  (attachmentController.text.endsWith('.pdf')
+                                      ? 'pdf'
+                                      : 'image'),
                               localPath: localAttachmentPath,
                               bytes: localAttachmentBytes,
                               remoteUrl: attachmentController.text.trim(),
@@ -4125,77 +4638,101 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                 context: ctx,
                                 isAr: isAr,
                                 selectedType: selectedType,
-                                onDocumentSelected: ({
-                                  required String name,
-                                  required String url,
-                                  required String size,
-                                  required String type,
-                                  String? localPath,
-                                  Uint8List? bytes,
-                                }) async {
-                                  final currentUploadId = ++uploadRequestId;
-                                  setModalState(() {
-                                    attachedFileName = name;
-                                    attachedFileSize = size;
-                                    attachedFileType = type;
-                                    localAttachmentPath = localPath;
-                                    localAttachmentBytes = bytes;
-                                    showInPlacePreview = true;
-                                    if (inlineValidationError != null) inlineValidationError = null;
-                                  });
+                                onDocumentSelected:
+                                    ({
+                                      required String name,
+                                      required String url,
+                                      required String size,
+                                      required String type,
+                                      String? localPath,
+                                      Uint8List? bytes,
+                                    }) async {
+                                      final currentUploadId = ++uploadRequestId;
+                                      setModalState(() {
+                                        attachedFileName = name;
+                                        attachedFileSize = size;
+                                        attachedFileType = type;
+                                        localAttachmentPath = localPath;
+                                        localAttachmentBytes = bytes;
+                                        showInPlacePreview = true;
+                                        if (inlineValidationError != null)
+                                          inlineValidationError = null;
+                                      });
 
-                                  if (url.isNotEmpty) {
-                                    attachmentController.text = url;
-                                  } else if (localPath != null || bytes != null) {
-                                    setModalState(() {
-                                      isUploadingAttachment = true;
-                                    });
-                                    String? uploadedUrl;
-                                    try {
-                                      uploadedUrl = await _authService.uploadFile(
-                                        accessToken: widget.session.tokens?.accessToken ?? '',
-                                        filePath: localPath,
-                                        bytes: bytes,
-                                        fileName: name,
-                                      );
-                                    } catch (e) {
-                                      debugPrint('Upload leave file error: $e');
-                                    }
-                                    if (!ctx.mounted || currentUploadId != uploadRequestId) {
-                                      return;
-                                    }
-                                    setModalState(() {
-                                      isUploadingAttachment = false;
-                                      if (uploadedUrl != null && uploadedUrl.isNotEmpty) {
-                                        attachmentController.text = uploadedUrl;
-                                      } else {
-                                        attachmentController.clear();
-                                        attachedFileName = null;
-                                        attachedFileSize = null;
-                                        attachedFileType = null;
-                                        localAttachmentPath = null;
-                                        localAttachmentBytes = null;
-                                        showInPlacePreview = false;
-                                        inlineValidationError = isAr
-                                            ? 'فشل رفع الملف إلى السحابة. يرجى المحاولة مرة أخرى.'
-                                            : 'Failed to upload file. Please try again.';
+                                      if (url.isNotEmpty) {
+                                        attachmentController.text = url;
+                                      } else if (localPath != null ||
+                                          bytes != null) {
+                                        setModalState(() {
+                                          isUploadingAttachment = true;
+                                        });
+                                        String? uploadedUrl;
+                                        try {
+                                          uploadedUrl = await _authService
+                                              .uploadFile(
+                                                accessToken:
+                                                    widget
+                                                        .session
+                                                        .tokens
+                                                        ?.accessToken ??
+                                                    '',
+                                                filePath: localPath,
+                                                bytes: bytes,
+                                                fileName: name,
+                                              );
+                                        } catch (e) {
+                                          debugPrint(
+                                            'Upload leave file error: $e',
+                                          );
+                                        }
+                                        if (!ctx.mounted ||
+                                            currentUploadId !=
+                                                uploadRequestId) {
+                                          return;
+                                        }
+                                        setModalState(() {
+                                          isUploadingAttachment = false;
+                                          if (uploadedUrl != null &&
+                                              uploadedUrl.isNotEmpty) {
+                                            attachmentController.text =
+                                                uploadedUrl;
+                                          } else {
+                                            attachmentController.clear();
+                                            attachedFileName = null;
+                                            attachedFileSize = null;
+                                            attachedFileType = null;
+                                            localAttachmentPath = null;
+                                            localAttachmentBytes = null;
+                                            showInPlacePreview = false;
+                                            inlineValidationError = isAr
+                                                ? 'فشل رفع الملف إلى السحابة. يرجى المحاولة مرة أخرى.'
+                                                : 'Failed to upload file. Please try again.';
+                                          }
+                                        });
                                       }
-                                    });
-                                  }
-                                },
+                                    },
                               );
                             },
                             child: Container(
                               width: double.infinity,
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 18,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF8FAFC),
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
-                                  color: (selectedType.requiresAttachment && inlineValidationError != null)
+                                  color:
+                                      (selectedType.requiresAttachment &&
+                                          inlineValidationError != null)
                                       ? const Color(0xFFEF4444)
                                       : const Color(0xFFCBD5E1),
-                                  width: (selectedType.requiresAttachment && inlineValidationError != null) ? 1.5 : 1,
+                                  width:
+                                      (selectedType.requiresAttachment &&
+                                          inlineValidationError != null)
+                                      ? 1.5
+                                      : 1,
                                 ),
                               ),
                               child: Column(
@@ -4214,7 +4751,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    isAr ? 'اضغط لاختيار وإرفاق المستند' : 'Tap to Browse or Attach Document',
+                                    isAr
+                                        ? 'اضغط لاختيار وإرفاق المستند'
+                                        : 'Tap to Browse or Attach Document',
                                     style: EmporaTheme.font(
                                       isArabic: isAr,
                                       fontSize: 13,
@@ -4382,7 +4921,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
 
                         // Comments Input (optional)
                         Text(
-                          isAr ? 'ملاحظات إضافية (اختياري)' : 'Additional Comments (Optional)',
+                          isAr
+                              ? 'ملاحظات إضافية (اختياري)'
+                              : 'Additional Comments (Optional)',
                           style: EmporaTheme.font(
                             isArabic: isAr,
                             fontSize: 12,
@@ -4396,8 +4937,14 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                           maxLines: 2,
                           style: EmporaTheme.font(isArabic: isAr, fontSize: 13),
                           decoration: InputDecoration(
-                            hintText: isAr ? 'أي ملاحظات للمعتمد...' : 'Any comments for approver...',
-                            hintStyle: EmporaTheme.font(isArabic: isAr, fontSize: 12.5, color: const Color(0xFF94A3B8)),
+                            hintText: isAr
+                                ? 'أي ملاحظات للمعتمد...'
+                                : 'Any comments for approver...',
+                            hintStyle: EmporaTheme.font(
+                              isArabic: isAr,
+                              fontSize: 12.5,
+                              color: const Color(0xFF94A3B8),
+                            ),
                             filled: true,
                             fillColor: const Color(0xFFF8FAFC),
                             border: OutlineInputBorder(
@@ -4412,14 +4959,20 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                         if (inlineValidationError != null) ...[
                           Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFEF2F2),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFFFCA5A5)),
+                              border: Border.all(
+                                color: const Color(0xFFFCA5A5),
+                              ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFFEF4444).withValues(alpha: 0.08),
+                                  color: const Color(0xFFEF4444)
+                                      .withValues(alpha: 0.08),
                                   blurRadius: 8,
                                   offset: const Offset(0, 2),
                                 ),
@@ -4427,7 +4980,11 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.error_outline_rounded, size: 18, color: Color(0xFFDC2626)),
+                                const Icon(
+                                  Icons.error_outline_rounded,
+                                  size: 18,
+                                  color: Color(0xFFDC2626),
+                                ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
@@ -4454,17 +5011,20 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                             borderRadius: BorderRadius.circular(14),
                             gradient: EmporaTheme.buttonGradient,
                             border: Border.all(
-                              color: const Color(0xFFD4AF37).withValues(alpha: 0.65),
+                              color: const Color(0xFFD4AF37)
+                                  .withValues(alpha: 0.65),
                               width: 1.2,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF07152B).withValues(alpha: 0.35),
+                                color: const Color(0xFF07152B)
+                                    .withValues(alpha: 0.35),
                                 blurRadius: 14,
                                 offset: const Offset(0, 5),
                               ),
                               BoxShadow(
-                                color: const Color(0xFFD4AF37).withValues(alpha: 0.20),
+                                color: const Color(0xFFD4AF37)
+                                    .withValues(alpha: 0.20),
                                 blurRadius: 10,
                                 offset: const Offset(0, 2),
                               ),
@@ -4485,7 +5045,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
 
                                     // Check mandatory attachment per API requirements
                                     if (selectedType.requiresAttachment &&
-                                        attachmentController.text.trim().isEmpty) {
+                                        attachmentController.text
+                                            .trim()
+                                            .isEmpty) {
                                       setModalState(() {
                                         inlineValidationError = isAr
                                             ? 'نوع الإجازة (${selectedType.displayName(isAr)}) يتطلب إرفاق تقرير أو مستند رسمي'
@@ -4500,31 +5062,45 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                     });
 
                                     final empId = _resolveEmployeeId();
-                                    final accessToken = widget.session.tokens?.accessToken ?? '';
-                                    final companyId = widget.session.user?.companyId ??
+                                    final accessToken =
+                                        widget.session.tokens?.accessToken ??
+                                        '';
+                                    final companyId =
+                                        widget.session.user?.companyId ??
                                         '6accf276c8c53f184c04879f';
 
                                     final payload = <String, dynamic>{
                                       'companyId': companyId,
                                       'employeeId': empId,
                                       'leaveTypeId': selectedTypeId,
-                                      'startDate': startDate.toUtc().toIso8601String(),
-                                      'endDate': endDate.toUtc().toIso8601String(),
+                                      'startDate': startDate
+                                          .toUtc()
+                                          .toIso8601String(),
+                                      'endDate': endDate
+                                          .toUtc()
+                                          .toIso8601String(),
                                       'days': days,
                                       'reason': reasonController.text.trim(),
-                                      if (attachmentController.text.trim().isNotEmpty)
-                                        'attachment': attachmentController.text.trim(),
-                                      if (commentsController.text.trim().isNotEmpty)
-                                        'comments': commentsController.text.trim(),
+                                      if (attachmentController.text
+                                          .trim()
+                                          .isNotEmpty)
+                                        'attachment': attachmentController.text
+                                            .trim(),
+                                      if (commentsController.text
+                                          .trim()
+                                          .isNotEmpty)
+                                        'comments': commentsController.text
+                                            .trim(),
                                       'status': 'pending',
                                       'createdBy': empId,
                                       'updatedBy': empId,
                                     };
 
-                                    final res = await _authService.createLeaveRequest(
-                                      payload,
-                                      accessToken: accessToken,
-                                    );
+                                    final res = await _authService
+                                        .createLeaveRequest(
+                                          payload,
+                                          accessToken: accessToken,
+                                        );
 
                                     if (!mounted || !ctx.mounted) return;
 
@@ -4532,24 +5108,33 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                       Navigator.of(ctx).pop();
                                       _loadAllLeaveData();
                                       AppUpdateBus.notify(HrUpdateType.leaves);
-                                      ScaffoldMessenger.of(context).showSnackBar(
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
                                         SnackBar(
                                           content: Text(
                                             res.message.isNotEmpty
                                                 ? res.message
                                                 : strings.leaveRequestSuccess,
-                                            style: EmporaTheme.font(isArabic: isAr),
+                                            style: EmporaTheme.font(
+                                              isArabic: isAr,
+                                            ),
                                           ),
-                                          backgroundColor: const Color(0xFF10B981),
+                                          backgroundColor: const Color(
+                                            0xFF10B981,
+                                          ),
                                         ),
                                       );
                                     } else {
                                       // Show error in front of popup without closing it
                                       setModalState(() {
                                         isSubmitting = false;
-                                        inlineValidationError = res.message.isNotEmpty
+                                        inlineValidationError =
+                                            res.message.isNotEmpty
                                             ? res.message
-                                            : (isAr ? 'فشل إرسال طلب الإجازة' : 'Failed to submit leave request');
+                                            : (isAr
+                                                  ? 'فشل إرسال طلب الإجازة'
+                                                  : 'Failed to submit leave request');
                                       });
                                     }
                                   },

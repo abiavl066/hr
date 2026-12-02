@@ -73,12 +73,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   int? _totalPositionsCount;
   bool _loadingPositions = false;
   bool _showAllPositionsInCatalog = false;
+  VoidCallback? _onPositionsLoaded;
   final TextEditingController _positionSearchController =
       TextEditingController();
   BranchesListResponse? _branchesList;
   int? _totalBranchesCount;
   bool _loadingBranches = false;
   bool _showAllBranchesInCatalog = false;
+  VoidCallback? _onBranchesLoaded;
   final TextEditingController _branchSearchController = TextEditingController();
   DepartmentsListResponse? _departmentsList;
   int? _totalDepartmentsCount;
@@ -322,8 +324,30 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     }
   }
 
+  void _clearCompanySearchFilters({bool reload = true}) {
+    final hadBranch = _branchSearchController.text.trim().isNotEmpty;
+    final hadDept = _departmentSearchController.text.trim().isNotEmpty;
+    final hadPos = _positionSearchController.text.trim().isNotEmpty;
+    final hadShift = _shiftsSearchController.text.trim().isNotEmpty;
+
+    if (hadBranch) _branchSearchController.clear();
+    if (hadDept) _departmentSearchController.clear();
+    if (hadPos) _positionSearchController.clear();
+    if (hadShift) _shiftsSearchController.clear();
+
+    if (reload) {
+      if (hadBranch) _loadBranchesData(silent: true);
+      if (hadDept) _loadDepartmentsData(silent: true);
+      if (hadPos) _loadPositionsData(silent: true);
+      if (hadShift) _loadShiftsData(silent: true);
+    }
+  }
+
   void _selectNavigationTab(int index) {
     if (_selectedNavIndex != index) {
+      if (_selectedNavIndex == 1) {
+        _clearCompanySearchFilters();
+      }
       setState(() => _selectedNavIndex = index);
     }
     _syncDataForNavTab(index);
@@ -880,7 +904,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     try {
       final res = await _authService.fetchBranches(
         page: 1,
-        limit: 20,
+        limit: 50,
         search: search,
         accessToken: accessToken,
       );
@@ -907,8 +931,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
         }
         _loadingBranches = false;
       });
+      _onBranchesLoaded?.call();
     } catch (_) {
       if (mounted) setState(() => _loadingBranches = false);
+      _onBranchesLoaded?.call();
     }
   }
 
@@ -950,8 +976,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
         }
         _loadingPositions = false;
       });
+      _onPositionsLoaded?.call();
     } catch (_) {
       if (mounted) setState(() => _loadingPositions = false);
+      _onPositionsLoaded?.call();
     }
   }
 
@@ -4414,6 +4442,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   void _openBranchesCatalog() {
     final isAr = appLanguageController.isArabic;
     final strings = AppStrings(appLanguageController.value);
+    var initialSyncTriggered = false;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -4421,86 +4450,118 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       isDismissible: true,
       enableDrag: true,
       builder: (ctx) {
-        return _buildDismissibleModalSheet(
-          context: ctx,
-          child: DraggableScrollableSheet(
-            initialChildSize: 0.88,
-            minChildSize: 0.50,
-            maxChildSize: 0.96,
-            builder: (ctx, scrollController) {
-              return GestureDetector(
-                onTap: () {},
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(32),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                        child: Row(
-                          children: [
-                            const SizedBox(width: 36),
-                            Expanded(
-                              child: Center(
-                                child: Container(
-                                  width: 44,
-                                  height: 4.5,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFCBD5E1),
-                                    borderRadius: BorderRadius.circular(4),
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            _onBranchesLoaded = () {
+              if (ctx.mounted) {
+                setModalState(() {});
+              }
+            };
+            if (!initialSyncTriggered) {
+              initialSyncTriggered = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  _loadBranchesData(
+                    search: _branchSearchController.text.trim(),
+                    silent: _branchesList != null,
+                  );
+                }
+              });
+            }
+            return _buildDismissibleModalSheet(
+              context: ctx,
+              child: DraggableScrollableSheet(
+                initialChildSize: 0.88,
+                minChildSize: 0.50,
+                maxChildSize: 0.96,
+                builder: (ctx, scrollController) {
+                  return GestureDetector(
+                    onTap: () {},
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(32),
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                            child: Row(
+                              children: [
+                                const SizedBox(width: 36),
+                                Expanded(
+                                  child: Center(
+                                    child: Container(
+                                      width: 44,
+                                      height: 4.5,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFCBD5E1),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: () => Navigator.of(ctx).pop(),
-                              behavior: HitTestBehavior.opaque,
-                              child: Container(
-                                width: 36,
-                                height: 36,
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Color(0xFFE2E8F0),
+                                GestureDetector(
+                                  onTap: () => Navigator.of(ctx).pop(),
+                                  behavior: HitTestBehavior.opaque,
+                                  child: Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: const BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Color(0xFFE2E8F0),
+                                    ),
+                                    child: const Icon(
+                                      Icons.close_rounded,
+                                      color: Color(0xFF475569),
+                                      size: 19,
+                                    ),
+                                  ),
                                 ),
-                                child: const Icon(
-                                  Icons.close_rounded,
-                                  color: Color(0xFF475569),
-                                  size: 19,
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: ListView(
+                              controller: scrollController,
+                              padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
+                              children: [
+                                _buildBranchesCatalogSection(
+                                  branches: _branchesList?.data ?? const [],
+                                  total:
+                                      _totalBranchesCount ??
+                                      _branchesList?.total ??
+                                      0,
+                                  isLoading: _loadingBranches,
+                                  isAr: isAr,
+                                  strings: strings,
                                 ),
-                              ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      Expanded(
-                        child: ListView(
-                          controller: scrollController,
-                          padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
-                          children: [
-                            _buildBranchesCatalogSection(
-                              branches: _branchesList?.data ?? const [],
-                              total: _branchesList?.total ?? 0,
-                              isLoading: _loadingBranches,
-                              isAr: isAr,
-                              strings: strings,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
+                    ),
+                  );
+                },
+              ),
+            );
+          },
         );
       },
-    );
+    ).whenComplete(() {
+      _onBranchesLoaded = null;
+      if (_branchSearchController.text.trim().isNotEmpty) {
+        _branchSearchController.clear();
+        if (mounted) {
+          setState(() {});
+          _loadBranchesData(silent: true);
+        }
+      }
+    });
   }
 
   void _showBranchDetailModal(BranchDetails b, bool isAr, AppStrings strings) {
@@ -5032,12 +5093,18 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
         ? branches
         : branches.where((b) {
             final name = b.displayName(isAr).toLowerCase();
+            final nameEn = b.branchNameEnglish.toLowerCase();
+            final nameAr = b.branchNameArabic.toLowerCase();
             final code = b.branchCode.toLowerCase();
             final city = b.city.toLowerCase();
+            final country = b.country.toLowerCase();
             final addr = b.address.toLowerCase();
             return name.contains(query) ||
+                nameEn.contains(query) ||
+                nameAr.contains(query) ||
                 code.contains(query) ||
                 city.contains(query) ||
+                country.contains(query) ||
                 addr.contains(query);
           }).toList();
 
@@ -5177,6 +5244,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                     controller: _branchSearchController,
                     onChanged: (val) {
                       setState(() {});
+                      _onBranchesLoaded?.call();
                       _loadBranchesData(search: val);
                     },
                     style: EmporaTheme.font(
@@ -5202,6 +5270,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                     onTap: () {
                       _branchSearchController.clear();
                       setState(() {});
+                      _onBranchesLoaded?.call();
                       _loadBranchesData();
                     },
                     child: const Icon(
@@ -5458,6 +5527,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   void _openPositionsCatalog() {
     final isAr = appLanguageController.isArabic;
     final strings = AppStrings(appLanguageController.value);
+    var initialSyncTriggered = false;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -5465,86 +5535,118 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       isDismissible: true,
       enableDrag: true,
       builder: (ctx) {
-        return _buildDismissibleModalSheet(
-          context: ctx,
-          child: DraggableScrollableSheet(
-            initialChildSize: 0.88,
-            minChildSize: 0.50,
-            maxChildSize: 0.96,
-            builder: (ctx, scrollController) {
-              return GestureDetector(
-                onTap: () {},
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(32),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                        child: Row(
-                          children: [
-                            const SizedBox(width: 36),
-                            Expanded(
-                              child: Center(
-                                child: Container(
-                                  width: 44,
-                                  height: 4.5,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFCBD5E1),
-                                    borderRadius: BorderRadius.circular(4),
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            _onPositionsLoaded = () {
+              if (ctx.mounted) {
+                setModalState(() {});
+              }
+            };
+            if (!initialSyncTriggered) {
+              initialSyncTriggered = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  _loadPositionsData(
+                    search: _positionSearchController.text.trim(),
+                    silent: _positionsList != null,
+                  );
+                }
+              });
+            }
+            return _buildDismissibleModalSheet(
+              context: ctx,
+              child: DraggableScrollableSheet(
+                initialChildSize: 0.88,
+                minChildSize: 0.50,
+                maxChildSize: 0.96,
+                builder: (ctx, scrollController) {
+                  return GestureDetector(
+                    onTap: () {},
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(32),
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                            child: Row(
+                              children: [
+                                const SizedBox(width: 36),
+                                Expanded(
+                                  child: Center(
+                                    child: Container(
+                                      width: 44,
+                                      height: 4.5,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFCBD5E1),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: () => Navigator.of(ctx).pop(),
-                              behavior: HitTestBehavior.opaque,
-                              child: Container(
-                                width: 36,
-                                height: 36,
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Color(0xFFE2E8F0),
+                                GestureDetector(
+                                  onTap: () => Navigator.of(ctx).pop(),
+                                  behavior: HitTestBehavior.opaque,
+                                  child: Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: const BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Color(0xFFE2E8F0),
+                                    ),
+                                    child: const Icon(
+                                      Icons.close_rounded,
+                                      color: Color(0xFF475569),
+                                      size: 19,
+                                    ),
+                                  ),
                                 ),
-                                child: const Icon(
-                                  Icons.close_rounded,
-                                  color: Color(0xFF475569),
-                                  size: 19,
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: ListView(
+                              controller: scrollController,
+                              padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
+                              children: [
+                                _buildPositionsCatalogSection(
+                                  positions: _positionsList?.data ?? const [],
+                                  total:
+                                      _totalPositionsCount ??
+                                      _positionsList?.total ??
+                                      0,
+                                  isLoading: _loadingPositions,
+                                  isAr: isAr,
+                                  strings: strings,
                                 ),
-                              ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      Expanded(
-                        child: ListView(
-                          controller: scrollController,
-                          padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
-                          children: [
-                            _buildPositionsCatalogSection(
-                              positions: _positionsList?.data ?? const [],
-                              total: _positionsList?.total ?? 0,
-                              isLoading: _loadingPositions,
-                              isAr: isAr,
-                              strings: strings,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
+                    ),
+                  );
+                },
+              ),
+            );
+          },
         );
       },
-    );
+    ).whenComplete(() {
+      _onPositionsLoaded = null;
+      if (_positionSearchController.text.trim().isNotEmpty) {
+        _positionSearchController.clear();
+        if (mounted) {
+          setState(() {});
+          _loadPositionsData(silent: true);
+        }
+      }
+    });
   }
 
   void _showPositionDetailModal(
@@ -5962,13 +6064,19 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
         ? positions
         : positions.where((p) {
             final t = p.displayName(isAr).toLowerCase();
+            final tEn = p.titleEnglish.toLowerCase();
+            final tAr = p.titleArabic.toLowerCase();
             final c = p.positionCode.toLowerCase();
             final b = p.branchName(isAr).toLowerCase();
             final d = p.departmentName(isAr).toLowerCase();
+            final g = p.grade.toLowerCase();
             return t.contains(query) ||
+                tEn.contains(query) ||
+                tAr.contains(query) ||
                 c.contains(query) ||
                 b.contains(query) ||
-                d.contains(query);
+                d.contains(query) ||
+                g.contains(query);
           }).toList();
 
     return Container(
@@ -6104,6 +6212,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                     controller: _positionSearchController,
                     onChanged: (val) {
                       setState(() {});
+                      _onPositionsLoaded?.call();
                       _loadPositionsData(search: val);
                     },
                     style: EmporaTheme.font(
@@ -6129,6 +6238,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                     onTap: () {
                       _positionSearchController.clear();
                       setState(() {});
+                      _onPositionsLoaded?.call();
                       _loadPositionsData();
                     },
                     child: const Icon(
@@ -6415,7 +6525,16 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
           },
         );
       },
-    ).whenComplete(() => _onDepartmentsLoaded = null);
+    ).whenComplete(() {
+      _onDepartmentsLoaded = null;
+      if (_departmentSearchController.text.trim().isNotEmpty) {
+        _departmentSearchController.clear();
+        if (mounted) {
+          setState(() {});
+          _loadDepartmentsData(silent: true);
+        }
+      }
+    });
   }
 
   void _showDepartmentDetailModal(
@@ -14818,6 +14937,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                     isSelected: _companyFilterIndex == index,
                     isArabic: isAr,
                     onTap: () {
+                      if (_companyFilterIndex != index) {
+                        _clearCompanySearchFilters();
+                      }
                       setState(() => _companyFilterIndex = index);
                       if (index == 0) {
                         _loadCompanyData(silent: true);
@@ -14865,7 +14987,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                       child: Padding(
                         padding: const EdgeInsets.only(bottom: 14),
                         child: InkWell(
-                          onTap: () => setState(() => _companyFilterIndex = 0),
+                          onTap: () {
+                            _clearCompanySearchFilters();
+                            setState(() => _companyFilterIndex = 0);
+                          },
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
