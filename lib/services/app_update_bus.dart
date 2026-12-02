@@ -11,6 +11,7 @@ enum HrUpdateType {
   employees,
   profile,
   company,
+  assets,
   notifications,
 }
 

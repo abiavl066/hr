@@ -593,15 +593,20 @@ class _GoalsManagementScreenState extends State<GoalsManagementScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          isAr ? 'نسبة الإنجاز' : 'Progress Range',
-                          style: EmporaTheme.font(
-                            isArabic: isAr,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF334155),
+                        Expanded(
+                          child: Text(
+                            isAr ? 'نسبة الإنجاز' : 'Progress Range',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: EmporaTheme.font(
+                              isArabic: isAr,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF334155),
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(

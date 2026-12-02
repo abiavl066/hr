@@ -1350,17 +1350,22 @@ class _ContractsManagementScreenState extends State<ContractsManagementScreen> {
                   //   color: const Color(0xFF0D9488),
                   //   isAr: isAr,
                   // ),
-                  _buildInlineMeta(
-                    label: isAr ? 'فترة التجربة' : 'Probation',
-                    value: '${c.probationMonths ?? 3} ${isAr ? "أشهر" : "Mos"}',
-                    color: const Color(0xFF2563EB),
-                    isAr: isAr,
+                  Flexible(
+                    child: _buildInlineMeta(
+                      label: isAr ? 'فترة التجربة' : 'Probation',
+                      value: '${c.probationMonths ?? 3} ${isAr ? "أشهر" : "Mos"}',
+                      color: const Color(0xFF2563EB),
+                      isAr: isAr,
+                    ),
                   ),
-                  _buildInlineMeta(
-                    label: isAr ? 'تاريخ الانتهاء' : 'End Date',
-                    value: _formatDate(c.endDate),
-                    color: const Color(0xFF475569),
-                    isAr: isAr,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: _buildInlineMeta(
+                      label: isAr ? 'تاريخ الانتهاء' : 'End Date',
+                      value: _formatDate(c.endDate),
+                      color: const Color(0xFF475569),
+                      isAr: isAr,
+                    ),
                   ),
                 ],
               ),

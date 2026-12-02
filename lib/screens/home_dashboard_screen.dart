@@ -9,9 +9,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_language.dart';
 import '../models/auth_models.dart';
+import '../models/my_asset_models.dart';
 import '../services/app_update_bus.dart';
 import '../services/auth_service.dart';
 import '../services/geofence_service.dart';
+import '../services/my_asset_service.dart';
 import '../services/session_manager.dart';
 import '../theme/empora_theme.dart';
 import '../widgets/empora_3d_logo.dart';
@@ -68,17 +70,25 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   final TextEditingController _companySearchController =
       TextEditingController();
   PositionsListResponse? _positionsList;
+  int? _totalPositionsCount;
   bool _loadingPositions = false;
+  bool _showAllPositionsInCatalog = false;
   final TextEditingController _positionSearchController =
       TextEditingController();
   BranchesListResponse? _branchesList;
+  int? _totalBranchesCount;
   bool _loadingBranches = false;
+  bool _showAllBranchesInCatalog = false;
   final TextEditingController _branchSearchController = TextEditingController();
   DepartmentsListResponse? _departmentsList;
+  int? _totalDepartmentsCount;
   bool _loadingDepartments = false;
+  bool _showAllDepartmentsInCatalog = false;
+  VoidCallback? _onDepartmentsLoaded;
   final TextEditingController _departmentSearchController =
       TextEditingController();
   ShiftsListResponse? _shiftsList;
+  int? _totalShiftsCount;
   bool _loadingShifts = false;
   VoidCallback? _onShiftsLoaded;
   final TextEditingController _shiftsSearchController = TextEditingController();
@@ -122,6 +132,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   bool _loadingContracts = false;
   DocumentsListResponse? _documentsList;
   bool _loadingDocuments = false;
+  List<MyAssetData>? _myAssetsList;
+  bool _loadingMyAssets = false;
 
   @override
   void initState() {
@@ -143,6 +155,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     _loadBranchesData();
     _loadDepartmentsData();
     _loadShiftsData();
+    _loadMyAssetsData();
     _loadAttendanceData();
     _loadNotificationsCount();
     _loadRolesData();
@@ -194,6 +207,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       _loadDepartmentsData(silent: silent),
       _loadPositionsData(silent: silent),
       _loadShiftsData(silent: silent),
+      _loadMyAssetsData(silent: silent),
       _loadRolesData(),
       _loadGoalsData(),
       _loadContractsData(),
@@ -237,6 +251,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
         _loadDepartmentsData(silent: true);
         _loadPositionsData(silent: true);
         _loadShiftsData(silent: true);
+        _loadMyAssetsData(silent: true);
+        break;
+      case HrUpdateType.assets:
+        _loadMyAssetsData(silent: true);
         break;
       case HrUpdateType.notifications:
         _loadNotificationsCount();
@@ -278,6 +296,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
             _loadDepartmentsData(silent: true),
             _loadPositionsData(silent: true),
             _loadShiftsData(silent: true),
+            _loadMyAssetsData(silent: true),
           ]);
           break;
         case 2:
@@ -320,9 +339,13 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
         _loadContractsData();
         _loadGoalsData();
         _loadBranchesData(silent: _branchesList != null);
-        _loadDepartmentsData(silent: _departmentsList != null);
+        _loadDepartmentsData(
+          search: _departmentSearchController.text.trim(),
+          silent: _departmentsList != null,
+        );
         _loadPositionsData(silent: _positionsList != null);
         _loadShiftsData(silent: _shiftsList != null);
+        _loadMyAssetsData(silent: _myAssetsList != null);
         break;
       case 2:
         _loadDashboardCounts(silent: !_loadingCounts);
@@ -853,6 +876,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     if (!silent) {
       setState(() => _loadingBranches = true);
     }
+    final isSearchQuery = search != null && search.trim().isNotEmpty;
     try {
       final res = await _authService.fetchBranches(
         page: 1,
@@ -862,16 +886,23 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       );
 
       if (!mounted) return;
+      final currentQuery = _branchSearchController.text.trim();
+      final isStale = isSearchQuery
+          ? currentQuery != search.trim()
+          : currentQuery.isNotEmpty;
       setState(() {
-        if (res.success) {
+        if (res.success && !isStale) {
           _branchesList = res;
-          if (res.total > 0) {
-            _counts = DashboardCounts(
-              employees: _counts.employees,
-              branches: res.total,
-              departments: _counts.departments,
-              positions: _counts.positions,
-            );
+          if (!isSearchQuery) {
+            _totalBranchesCount = res.total > 0 ? res.total : res.data.length;
+            if (res.total > 0) {
+              _counts = DashboardCounts(
+                employees: _counts.employees,
+                branches: res.total,
+                departments: _counts.departments,
+                positions: _counts.positions,
+              );
+            }
           }
         }
         _loadingBranches = false;
@@ -888,6 +919,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     if (!silent) {
       setState(() => _loadingPositions = true);
     }
+    final isSearchQuery = search != null && search.trim().isNotEmpty;
     try {
       final res = await _authService.fetchPositions(
         page: 1,
@@ -897,16 +929,23 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       );
 
       if (!mounted) return;
+      final currentQuery = _positionSearchController.text.trim();
+      final isStale = isSearchQuery
+          ? currentQuery != search.trim()
+          : currentQuery.isNotEmpty;
       setState(() {
-        if (res.success) {
+        if (res.success && !isStale) {
           _positionsList = res;
-          if (res.total > 0) {
-            _counts = DashboardCounts(
-              employees: _counts.employees,
-              branches: _counts.branches,
-              departments: _counts.departments,
-              positions: res.total,
-            );
+          if (!isSearchQuery) {
+            _totalPositionsCount = res.total > 0 ? res.total : res.data.length;
+            if (res.total > 0) {
+              _counts = DashboardCounts(
+                employees: _counts.employees,
+                branches: _counts.branches,
+                departments: _counts.departments,
+                positions: res.total,
+              );
+            }
           }
         }
         _loadingPositions = false;
@@ -926,6 +965,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     if (!silent) {
       setState(() => _loadingDepartments = true);
     }
+    final isSearchQuery = search != null && search.trim().isNotEmpty;
     try {
       final res = await _authService.fetchDepartments(
         page: 1,
@@ -935,22 +975,33 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       );
 
       if (!mounted) return;
+      final currentQuery = _departmentSearchController.text.trim();
+      final isStale = isSearchQuery
+          ? currentQuery != search.trim()
+          : currentQuery.isNotEmpty;
       setState(() {
-        if (res.success) {
+        if (res.success && !isStale) {
           _departmentsList = res;
-          if (res.total > 0) {
-            _counts = DashboardCounts(
-              employees: _counts.employees,
-              branches: _counts.branches,
-              departments: res.total,
-              positions: _counts.positions,
-            );
+          if (!isSearchQuery) {
+            _totalDepartmentsCount = res.total > 0
+                ? res.total
+                : res.data.length;
+            if (res.total > 0) {
+              _counts = DashboardCounts(
+                employees: _counts.employees,
+                branches: _counts.branches,
+                departments: res.total,
+                positions: _counts.positions,
+              );
+            }
           }
         }
         _loadingDepartments = false;
       });
+      _onDepartmentsLoaded?.call();
     } catch (_) {
       if (mounted) setState(() => _loadingDepartments = false);
+      _onDepartmentsLoaded?.call();
     }
   }
 
@@ -966,6 +1017,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     if (!silent) {
       setState(() => _loadingShifts = true);
     }
+    final isSearchQuery = search != null && search.trim().isNotEmpty;
     try {
       final res = await _authService.fetchShifts(
         page: 1,
@@ -977,11 +1029,20 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       );
 
       if (!mounted) return;
+      final currentQuery = _shiftsSearchController.text.trim();
+      final isStale = isSearchQuery
+          ? currentQuery != search.trim()
+          : currentQuery.isNotEmpty;
       setState(() {
-        if (res.success && res.data.isNotEmpty) {
-          _shiftsList = res;
-        } else if (res.success && _shiftsList == null) {
-          _shiftsList = res;
+        if (res.success && !isStale) {
+          if (res.data.isNotEmpty) {
+            _shiftsList = res;
+          } else if (_shiftsList == null) {
+            _shiftsList = res;
+          }
+          if (!isSearchQuery) {
+            _totalShiftsCount = res.total > 0 ? res.total : res.data.length;
+          }
         }
         _loadingShifts = false;
       });
@@ -989,6 +1050,49 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     } catch (_) {
       if (mounted) setState(() => _loadingShifts = false);
       _onShiftsLoaded?.call();
+    }
+  }
+
+  Future<void> _loadMyAssetsData({bool silent = false}) async {
+    final accessToken = widget.session.tokens?.accessToken ?? '';
+    if (accessToken.isEmpty) return;
+
+    if (!silent) {
+      setState(() => _loadingMyAssets = true);
+    }
+    try {
+      final service = MyAssetService(
+        baseUrl: AuthService.baseUrl,
+        token: accessToken,
+      );
+      final rows = await service.fetchMyAssignments();
+      final active =
+          rows.map(MyAssignment.fromJson).where((a) => a.isActive).toList()
+            ..sort(
+              (a, b) => (b.assignedDate ?? DateTime(1900)).compareTo(
+                a.assignedDate ?? DateTime(1900),
+              ),
+            );
+
+      final items = await Future.wait(
+        active.map((a) async {
+          Map<String, dynamic>? asset;
+          if (a.assetId.isNotEmpty) {
+            try {
+              asset = await service.fetchAssetById(a.assetId);
+            } catch (_) {}
+          }
+          return MyAssetData(assignment: a, asset: asset);
+        }),
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _myAssetsList = items;
+        _loadingMyAssets = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingMyAssets = false);
     }
   }
 
@@ -4921,6 +5025,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     required bool isLoading,
     required bool isAr,
     required AppStrings strings,
+    Widget? footer,
   }) {
     final query = _branchSearchController.text.trim().toLowerCase();
     final filtered = query.isEmpty
@@ -5344,6 +5449,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                 ),
               );
             }),
+          if (footer != null) ...[const SizedBox(height: 6), footer],
         ],
       ),
     );
@@ -5792,12 +5898,64 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     );
   }
 
+  Widget _buildCatalogMoreToggleButton({
+    required bool isExpanded,
+    required bool isArabic,
+    required String expandLabel,
+    required String collapseLabel,
+    required VoidCallback onTap,
+  }) {
+    return SizedBox(
+      width: double.infinity,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          decoration: BoxDecoration(
+            gradient: isExpanded ? null : EmporaTheme.buttonGradient2,
+            color: isExpanded ? const Color(0xFFF8FAFC) : null,
+            borderRadius: BorderRadius.circular(14),
+            border: isExpanded
+                ? Border.all(color: const Color(0xFFE2E8F0))
+                : EmporaTheme.goldBorder,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                isExpanded
+                    ? Icons.keyboard_arrow_up_rounded
+                    : Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: isExpanded
+                    ? const Color.fromARGB(255, 85, 142, 212)
+                    : EmporaTheme.goldLight,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                isExpanded ? collapseLabel : expandLabel,
+                style: EmporaTheme.font(
+                  isArabic: isArabic,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: isExpanded ? EmporaTheme.navyMidnight : Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPositionsCatalogSection({
     required List<PositionInfo> positions,
     required int total,
     required bool isLoading,
     required bool isAr,
     required AppStrings strings,
+    Widget? footer,
   }) {
     final query = _positionSearchController.text.trim().toLowerCase();
     final filtered = query.isEmpty
@@ -6140,6 +6298,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                 ),
               );
             }),
+          if (footer != null) ...[const SizedBox(height: 6), footer],
         ],
       ),
     );
@@ -6148,6 +6307,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   void _openDepartmentsCatalog() {
     final isAr = appLanguageController.isArabic;
     final strings = AppStrings(appLanguageController.value);
+    var initialSyncTriggered = false;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -6155,86 +6315,107 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       isDismissible: true,
       enableDrag: true,
       builder: (ctx) {
-        return _buildDismissibleModalSheet(
-          context: ctx,
-          child: DraggableScrollableSheet(
-            initialChildSize: 0.88,
-            minChildSize: 0.50,
-            maxChildSize: 0.96,
-            builder: (ctx, scrollController) {
-              return GestureDetector(
-                onTap: () {},
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(32),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                        child: Row(
-                          children: [
-                            const SizedBox(width: 36),
-                            Expanded(
-                              child: Center(
-                                child: Container(
-                                  width: 44,
-                                  height: 4.5,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFCBD5E1),
-                                    borderRadius: BorderRadius.circular(4),
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            _onDepartmentsLoaded = () {
+              if (ctx.mounted) {
+                setModalState(() {});
+              }
+            };
+            if (!initialSyncTriggered) {
+              initialSyncTriggered = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  _loadDepartmentsData(
+                    search: _departmentSearchController.text.trim(),
+                    silent: _departmentsList != null,
+                  );
+                }
+              });
+            }
+            return _buildDismissibleModalSheet(
+              context: ctx,
+              child: DraggableScrollableSheet(
+                initialChildSize: 0.88,
+                minChildSize: 0.50,
+                maxChildSize: 0.96,
+                builder: (ctx, scrollController) {
+                  return GestureDetector(
+                    onTap: () {},
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(32),
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                            child: Row(
+                              children: [
+                                const SizedBox(width: 36),
+                                Expanded(
+                                  child: Center(
+                                    child: Container(
+                                      width: 44,
+                                      height: 4.5,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFCBD5E1),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: () => Navigator.of(ctx).pop(),
-                              behavior: HitTestBehavior.opaque,
-                              child: Container(
-                                width: 36,
-                                height: 36,
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Color(0xFFE2E8F0),
+                                GestureDetector(
+                                  onTap: () => Navigator.of(ctx).pop(),
+                                  behavior: HitTestBehavior.opaque,
+                                  child: Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: const BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Color(0xFFE2E8F0),
+                                    ),
+                                    child: const Icon(
+                                      Icons.close_rounded,
+                                      color: Color(0xFF475569),
+                                      size: 19,
+                                    ),
+                                  ),
                                 ),
-                                child: const Icon(
-                                  Icons.close_rounded,
-                                  color: Color(0xFF475569),
-                                  size: 19,
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: ListView(
+                              controller: scrollController,
+                              padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
+                              children: [
+                                _buildDepartmentsCatalogSection(
+                                  departments:
+                                      _departmentsList?.data ?? const [],
+                                  total: _departmentsList?.total ?? 0,
+                                  isLoading: _loadingDepartments,
+                                  isAr: isAr,
+                                  strings: strings,
                                 ),
-                              ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      Expanded(
-                        child: ListView(
-                          controller: scrollController,
-                          padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
-                          children: [
-                            _buildDepartmentsCatalogSection(
-                              departments: _departmentsList?.data ?? const [],
-                              total: _departmentsList?.total ?? 0,
-                              isLoading: _loadingDepartments,
-                              isAr: isAr,
-                              strings: strings,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
+                    ),
+                  );
+                },
+              ),
+            );
+          },
         );
       },
-    );
+    ).whenComplete(() => _onDepartmentsLoaded = null);
   }
 
   void _showDepartmentDetailModal(
@@ -6580,6 +6761,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     required bool isLoading,
     required bool isAr,
     required AppStrings strings,
+    Widget? footer,
   }) {
     final query = _departmentSearchController.text.trim().toLowerCase();
     final filtered = query.isEmpty
@@ -6902,6 +7084,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                 ),
               );
             }),
+          if (footer != null) ...[const SizedBox(height: 6), footer],
         ],
       ),
     );
@@ -10107,6 +10290,283 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     );
   }
 
+  // ─── ASSETS MANAGEMENT CATALOG SECTION ──────────────────────────────────────
+
+  Widget _buildAssetsCatalogSection({
+    required List<MyAssetData> assets,
+    required bool isLoading,
+    required bool isAr,
+    required AppStrings strings,
+  }) {
+    const accent = Color(0xFF0D9488);
+    return _ExecutiveSectionCard(
+      title: isAr ? 'إدارة الأصول' : 'Assets Management',
+      icon: Icons.inventory_2_rounded,
+      accent: accent,
+      trailingBadge: assets.isNotEmpty
+          ? '${assets.length} ${isAr ? "أصول" : "assets"}'
+          : null,
+      isArabic: isAr,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  isAr
+                      ? 'الأصول والعهد المخصصة لك حالياً'
+                      : 'Company assets currently assigned to you',
+                  style: EmporaTheme.font(
+                    isArabic: isAr,
+                    fontSize: 12,
+                    color: const Color(0xFF64748B),
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => MyAssetScreen(
+                        employeeId: _resolveEmployeeId(),
+                        baseUrl: AuthService.baseUrl,
+                        token: widget.session.tokens?.accessToken ?? '',
+                      ),
+                    ),
+                  ).then((_) {
+                    if (mounted) _loadMyAssetsData(silent: true);
+                  });
+                },
+                style: TextButton.styleFrom(
+                  foregroundColor: accent,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    /*  Text(
+                      isAr ? 'عرض التفاصيل' : 'View Details',
+                      style: EmporaTheme.font(
+                        isArabic: isAr,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),*/
+                    const SizedBox(width: 4),
+                    Icon(
+                      isAr
+                          ? Icons.arrow_back_rounded
+                          : Icons.arrow_forward_rounded,
+                      size: 14,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (isLoading && assets.isEmpty)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: CircularProgressIndicator(),
+              ),
+            )
+          else if (assets.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: Text(
+                  isAr
+                      ? 'لا توجد أصول مخصصة لك حالياً'
+                      : 'No assets assigned to you yet',
+                  style: EmporaTheme.font(
+                    isArabic: isAr,
+                    fontSize: 13,
+                    color: const Color(0xFF94A3B8),
+                  ),
+                ),
+              ),
+            )
+          else
+            ...assets.map((item) => _buildAssetCardItem(item, isAr)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAssetCardItem(MyAssetData item, bool isAr) {
+    final assignment = item.assignment;
+    final assignedDate = assignment.assignedDate;
+    final dateText = assignedDate == null
+        ? '—'
+        : '${assignedDate.day.toString().padLeft(2, '0')}/${assignedDate.month.toString().padLeft(2, '0')}/${assignedDate.year}';
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => MyAssetScreen(
+              employeeId: _resolveEmployeeId(),
+              baseUrl: AuthService.baseUrl,
+              token: widget.session.tokens?.accessToken ?? '',
+            ),
+          ),
+        ).then((_) {
+          if (mounted) _loadMyAssetsData(silent: true);
+        });
+      },
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F172A).withValues(alpha: 0.02),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: const Color(0xFF0D9488).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.devices_other_rounded,
+                color: Color(0xFF0D9488),
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.localizedAssetName(isAr),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: EmporaTheme.font(
+                      isArabic: isAr,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      if (assignment.assetCode.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            assignment.assetCode,
+                            style: EmporaTheme.font(
+                              isArabic: isAr,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF334155),
+                            ),
+                          ),
+                        ),
+                      if (item.localizedBrandModel(isAr).isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEFF6FF),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            item.localizedBrandModel(isAr),
+                            style: EmporaTheme.font(
+                              isArabic: isAr,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF2563EB),
+                            ),
+                          ),
+                        ),
+                      if (item.localizedAssetType(isAr).isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF5F3FF),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            item.localizedAssetType(isAr),
+                            style: EmporaTheme.font(
+                              isArabic: isAr,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF6D28D9),
+                            ),
+                          ),
+                        ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          '${isAr ? "تاريخ التسليم" : "Assigned"}: $dateText',
+                          style: EmporaTheme.font(
+                            isArabic: isAr,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF059669),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+              color: const Color(0xFF94A3B8),
+              size: 20,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _openShiftsCatalog() {
     final isAr = appLanguageController.isArabic;
     final strings = AppStrings(appLanguageController.value);
@@ -10662,28 +11122,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                             decoration: BoxDecoration(
                                               color: Colors.white.withValues(
                                                 alpha: 0.20,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                            ),
-                                            child: Text(
-                                              shift.status.toUpperCase(),
-                                              style: const TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w700,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                          ),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 3,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: Colors.white.withValues(
-                                                alpha: 0.20,
-                                              ),
+                                              ), // ← ")" add pannirukken
                                               borderRadius:
                                                   BorderRadius.circular(8),
                                             ),
@@ -10701,7 +11140,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                                 color: Colors.white,
                                               ),
                                             ),
-                                          ),
+                                          ), // ← indha Container inga mudiyuthu, adhukku keela irundha extra ")" remove pannitten
                                           if (isRemote)
                                             Container(
                                               padding:
@@ -10884,7 +11323,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                   runSpacing: 8,
                                   children: shift.weekend.map((day) {
                                     return Container(
-                                      padding: const EdgeInsets.symmetric(),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 7,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: const Color(0xFFF1F5F9),
                                         borderRadius: BorderRadius.circular(12),
@@ -14087,6 +14529,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
         if (mounted) _loadShiftsData();
       });
     }
+    if (_myAssetsList == null && !_loadingMyAssets) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadMyAssetsData();
+      });
+    }
 
     final companyTabs = <String>[
       isAr ? 'نظرة عامة' : 'Overview',
@@ -14098,10 +14545,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       isAr ? 'الوظائف' : 'Positions',
       isAr ? 'الورديات' : 'Shifts',
       isAr ? 'إدارة الأصول' : 'Assets Management',
-      isAr ? ' الأصول' : 'all  Assets ',
+      //  isAr ? ' الأصول' : 'all  Assets ',
     ];
 
-    if (_companyFilterIndex > 4) {
+    if (_companyFilterIndex > 5) {
       _companyFilterIndex = 0;
     }
 
@@ -14111,6 +14558,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     final showDepartments = isOverview || _companyFilterIndex == 2;
     final showPositions = isOverview || _companyFilterIndex == 3;
     final showShifts = isOverview || _companyFilterIndex == 4;
+    final showAssets = isOverview || _companyFilterIndex == 5;
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -14123,6 +14571,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
           _loadDepartmentsData(),
           _loadPositionsData(),
           _loadShiftsData(),
+          _loadMyAssetsData(),
           _loadRolesData(),
           _loadDashboardCounts(),
         ]);
@@ -14335,20 +14784,32 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                 itemBuilder: (context, index) {
                   int? count;
                   // Branch count commented out as requested
+
                   /*
                   if (index == 1) {
-                    count = _branchesList?.total ?? _branchesList?.data.length;
+                    count = _totalBranchesCount ??
+                        _branchesList?.total ??
+                        _branchesList?.data.length;
                   } else
                   */
+
                   if (index == 2) {
                     count =
+                        _totalDepartmentsCount ??
                         _departmentsList?.total ??
                         _departmentsList?.data.length;
                   } else if (index == 3) {
                     count =
-                        _positionsList?.total ?? _positionsList?.data.length;
+                        _totalPositionsCount ??
+                        _positionsList?.total ??
+                        _positionsList?.data.length;
                   } else if (index == 4) {
-                    count = _shiftsList?.total ?? _shiftsList?.data.length;
+                    count =
+                        _totalShiftsCount ??
+                        _shiftsList?.total ??
+                        _shiftsList?.data.length;
+                  } else if (index == 5) {
+                    count = _myAssetsList?.length;
                   }
 
                   return _buildCompanyTabPill(
@@ -14357,21 +14818,31 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                     isSelected: _companyFilterIndex == index,
                     isArabic: isAr,
                     onTap: () {
-                      if (index == 5) {
-                        // Assets Management → logged-in employee-oda asset
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => MyAssetScreen(
-                              employeeId: _resolveEmployeeId(),
-                              baseUrl: AuthService.baseUrl,
-                              token: widget.session.tokens?.accessToken ?? '',
-                            ),
-                          ),
-                        );
-                        return;
-                      }
                       setState(() => _companyFilterIndex = index);
+                      if (index == 0) {
+                        _loadCompanyData(silent: true);
+                        _loadBranchesData(silent: true);
+                        _loadDepartmentsData(
+                          search: _departmentSearchController.text.trim(),
+                          silent: true,
+                        );
+                        _loadPositionsData(silent: true);
+                        _loadShiftsData(silent: true);
+                        _loadMyAssetsData(silent: true);
+                      } else if (index == 1) {
+                        _loadBranchesData(silent: _branchesList != null);
+                      } else if (index == 2) {
+                        _loadDepartmentsData(
+                          search: _departmentSearchController.text.trim(),
+                          silent: _departmentsList != null,
+                        );
+                      } else if (index == 3) {
+                        _loadPositionsData(silent: _positionsList != null);
+                      } else if (index == 4) {
+                        _loadShiftsData(silent: _shiftsList != null);
+                      } else if (index == 5) {
+                        _loadMyAssetsData(silent: _myAssetsList != null);
+                      }
                     },
                   );
                 },
@@ -14739,16 +15210,24 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                             .isNotEmpty;
                         final allBranches = _branchesList?.data ?? const [];
                         final totalBranchesCount =
-                            _branchesList?.total ?? allBranches.length;
+                            _totalBranchesCount ??
+                            _branchesList?.total ??
+                            allBranches.length;
 
-                        final visibleBranches = isSearching
+                        final myBranches = allBranches.where((b) {
+                          if (branch == null) return false;
+                          return b.branchCode == branch.branchCode ||
+                              b.branchNameEnglish == branch.branchNameEnglish;
+                        }).toList();
+
+                        final visibleBranches =
+                            (isSearching || _showAllBranchesInCatalog)
                             ? allBranches
-                            : allBranches.where((b) {
-                                if (branch == null) return false;
-                                return b.branchCode == branch.branchCode ||
-                                    b.branchNameEnglish ==
-                                        branch.branchNameEnglish;
-                              }).toList();
+                            : myBranches;
+
+                        final canToggleMore =
+                            !isSearching &&
+                            allBranches.length > myBranches.length;
 
                         return _buildBranchesCatalogSection(
                           branches: visibleBranches,
@@ -14756,6 +15235,27 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                           isLoading: _loadingBranches,
                           isAr: isAr,
                           strings: strings,
+                          footer: canToggleMore
+                              ? _buildCatalogMoreToggleButton(
+                                  isExpanded: _showAllBranchesInCatalog,
+                                  isArabic: isAr,
+                                  expandLabel: isAr
+                                      ? 'المزيد من الفروع (${allBranches.length})'
+                                      : 'More Branches (${allBranches.length})',
+                                  collapseLabel: isAr
+                                      ? 'عرض فرعي فقط'
+                                      : 'Show My Branch',
+                                  onTap: () {
+                                    setState(() {
+                                      _showAllBranchesInCatalog =
+                                          !_showAllBranchesInCatalog;
+                                    });
+                                    if (_showAllBranchesInCatalog) {
+                                      _loadBranchesData(silent: true);
+                                    }
+                                  },
+                                )
+                              : null,
                         );
                       },
                     ),
@@ -14841,30 +15341,222 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
                   // 6. Company Departments & Divisions Catalog
                   if (showDepartments) ...[
-                    _buildDepartmentsCatalogSection(
-                      departments: _departmentsList?.data ?? const [],
-                      total: _departmentsList?.total ?? 0,
-                      isLoading: _loadingDepartments,
-                      isAr: isAr,
-                      strings: strings,
+                    Builder(
+                      builder: (context) {
+                        final isSearching = _departmentSearchController.text
+                            .trim()
+                            .isNotEmpty;
+                        final allDepartments =
+                            _departmentsList?.data ?? const [];
+                        final totalDepartmentsCount =
+                            _totalDepartmentsCount ??
+                            _departmentsList?.total ??
+                            allDepartments.length;
+
+                        final userDept =
+                            emp?.departmentInfo ??
+                            _detailedEmployee?.departmentInfo ??
+                            widget.session.user?.employee?.departmentInfo;
+                        final userDeptId =
+                            (userDept?.id.isNotEmpty == true
+                                    ? userDept!.id
+                                    : (posInfo?.departmentId.isNotEmpty == true
+                                          ? posInfo!.departmentId
+                                          : (emp?.raw['departmentId'] is String
+                                                ? emp!.raw['departmentId']
+                                                      .toString()
+                                                : '')))
+                                .trim();
+                        final userDeptCode = (userDept?.departmentCode ?? '')
+                            .trim();
+                        final userDeptNameEn =
+                            (userDept?.departmentNameEnglish.isNotEmpty == true
+                                    ? userDept!.departmentNameEnglish
+                                    : (posInfo?.departmentNameEnglish ?? ''))
+                                .trim()
+                                .toLowerCase();
+                        final userDeptNameAr =
+                            (userDept?.departmentNameArabic.isNotEmpty == true
+                                    ? userDept!.departmentNameArabic
+                                    : (posInfo?.departmentNameArabic ?? ''))
+                                .trim();
+
+                        final myDepartments = allDepartments.where((d) {
+                          if (userDeptId.isNotEmpty && d.id == userDeptId) {
+                            return true;
+                          }
+                          if (userDeptCode.isNotEmpty &&
+                              d.departmentCode == userDeptCode) {
+                            return true;
+                          }
+                          if (userDeptNameEn.isNotEmpty &&
+                              d.departmentNameEnglish.trim().toLowerCase() ==
+                                  userDeptNameEn) {
+                            return true;
+                          }
+                          if (userDeptNameAr.isNotEmpty &&
+                              d.departmentNameArabic.trim() == userDeptNameAr) {
+                            return true;
+                          }
+                          return false;
+                        }).toList();
+
+                        final visibleDepartments =
+                            (isSearching || _showAllDepartmentsInCatalog)
+                            ? allDepartments
+                            : myDepartments;
+
+                        final canToggleMore =
+                            !isSearching &&
+                            allDepartments.length > myDepartments.length;
+
+                        return _buildDepartmentsCatalogSection(
+                          departments: visibleDepartments,
+                          total: totalDepartmentsCount,
+                          isLoading: _loadingDepartments,
+                          isAr: isAr,
+                          strings: strings,
+                          footer: canToggleMore
+                              ? _buildCatalogMoreToggleButton(
+                                  isExpanded: _showAllDepartmentsInCatalog,
+                                  isArabic: isAr,
+                                  expandLabel: isAr
+                                      ? 'المزيد من الأقسام (${allDepartments.length})'
+                                      : 'More Departments (${allDepartments.length})',
+                                  collapseLabel: isAr
+                                      ? 'عرض قسمي فقط'
+                                      : 'Show My Department',
+                                  onTap: () {
+                                    setState(() {
+                                      _showAllDepartmentsInCatalog =
+                                          !_showAllDepartmentsInCatalog;
+                                    });
+                                    if (_showAllDepartmentsInCatalog) {
+                                      _loadDepartmentsData(silent: true);
+                                    }
+                                  },
+                                )
+                              : null,
+                        );
+                      },
                     ),
                     const SizedBox(height: 18),
                   ],
 
                   // 7. Job Positions & Corporate Roles
                   if (showPositions) ...[
-                    _buildPositionsCatalogSection(
-                      positions: _positionsList?.data ?? const [],
-                      total: _positionsList?.total ?? 0,
-                      isLoading: _loadingPositions,
-                      isAr: isAr,
-                      strings: strings,
+                    Builder(
+                      builder: (context) {
+                        final isSearching = _positionSearchController.text
+                            .trim()
+                            .isNotEmpty;
+                        final allPositions = _positionsList?.data ?? const [];
+                        final totalPositionsCount =
+                            _totalPositionsCount ??
+                            _positionsList?.total ??
+                            allPositions.length;
+
+                        final userPos =
+                            posInfo ??
+                            emp?.positionInfo ??
+                            _detailedEmployee?.positionInfo ??
+                            widget.session.user?.employee?.positionInfo;
+                        final userPosId =
+                            (userPos?.id.isNotEmpty == true
+                                    ? userPos!.id
+                                    : (emp?.raw['positionId'] is String
+                                          ? emp!.raw['positionId'].toString()
+                                          : ''))
+                                .trim();
+                        final userPosCode = (userPos?.positionCode ?? '')
+                            .trim();
+                        final userPosTitleEn =
+                            (userPos?.titleEnglish.isNotEmpty == true
+                                    ? userPos!.titleEnglish
+                                    : (emp?.jobTitle ?? ''))
+                                .trim()
+                                .toLowerCase();
+                        final userPosTitleAr = (userPos?.titleArabic ?? '')
+                            .trim();
+
+                        // 1) ID match (most accurate)
+                        var matched = allPositions
+                            .where(
+                              (p) => userPosId.isNotEmpty && p.id == userPosId,
+                            )
+                            .toList();
+
+                        // 2) ID kidaikkala na → Code match
+                        if (matched.isEmpty) {
+                          matched = allPositions
+                              .where(
+                                (p) =>
+                                    userPosCode.isNotEmpty &&
+                                    p.positionCode == userPosCode,
+                              )
+                              .toList();
+                        }
+
+                        // 3) Code-um kidaikkala na mattum → Title match (last fallback)
+                        if (matched.isEmpty) {
+                          matched = allPositions
+                              .where(
+                                (p) =>
+                                    (userPosTitleEn.isNotEmpty &&
+                                        p.titleEnglish.trim().toLowerCase() ==
+                                            userPosTitleEn) ||
+                                    (userPosTitleAr.isNotEmpty &&
+                                        p.titleArabic.trim() == userPosTitleAr),
+                              )
+                              .toList();
+                        }
+
+                        final myPositions = matched.take(1).toList();
+
+                        // Search illa na → namma position oru thadava mattum
+                        final visiblePositions =
+                            (isSearching || _showAllPositionsInCatalog)
+                            ? allPositions
+                            : myPositions;
+
+                        final canToggleMore =
+                            !isSearching &&
+                            allPositions.length > myPositions.length;
+
+                        return _buildPositionsCatalogSection(
+                          positions: visiblePositions,
+                          total: totalPositionsCount,
+                          isLoading: _loadingPositions,
+                          isAr: isAr,
+                          strings: strings,
+                          footer: canToggleMore
+                              ? _buildCatalogMoreToggleButton(
+                                  isExpanded: _showAllPositionsInCatalog,
+                                  isArabic: isAr,
+                                  expandLabel: isAr
+                                      ? 'المزيد من الوظائف (${allPositions.length})'
+                                      : 'More Positions (${allPositions.length})',
+                                  collapseLabel: isAr
+                                      ? 'عرض وظيفتي فقط'
+                                      : 'Show My Position',
+                                  onTap: () {
+                                    setState(() {
+                                      _showAllPositionsInCatalog =
+                                          !_showAllPositionsInCatalog;
+                                    });
+                                    if (_showAllPositionsInCatalog) {
+                                      _loadPositionsData(silent: true);
+                                    }
+                                  },
+                                )
+                              : null,
+                        );
+                      },
                     ),
                     const SizedBox(height: 14),
                     _buildRolesShortcutCard(isAr: isAr, strings: strings),
                     const SizedBox(height: 18),
                   ],
-
                   // 8. Company Shifts & Working Schedules
                   if (showShifts) ...[
                     _buildShiftsCatalogSection(
@@ -14987,6 +15679,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                       ),
                       const SizedBox(height: 18),
                     ],
+                  ],
+
+                  // 9. Company & Employee Assets Management
+                  if (showAssets) ...[
+                    _buildAssetsCatalogSection(
+                      assets: _myAssetsList ?? const [],
+                      isLoading: _loadingMyAssets,
+                      isAr: isAr,
+                      strings: strings,
+                    ),
+                    const SizedBox(height: 18),
                   ],
 
                   const SizedBox(height: 32),

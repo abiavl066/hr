@@ -40,11 +40,7 @@ class EmporaTheme {
   static const LinearGradient brandGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      Color(0xFF06152D),
-      Color(0xFF0C2340),
-      Color(0xFF133863),
-    ],
+    colors: [Color(0xFF06152D), Color(0xFF0C2340), Color(0xFF133863)],
   );
 
   // 2. Gleaming Liquid Gold Gradient
@@ -64,11 +60,12 @@ class EmporaTheme {
   static const LinearGradient buttonGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      Color(0xFF06152D),
-      Color(0xFF0C2340),
-      Color(0xFF133863),
-    ],
+    colors: [Color(0xFF06152D), Color(0xFF0C2340), Color(0xFF133863)],
+  );
+  static const LinearGradient buttonGradient2 = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF06152D), Color(0xFF0C2340), Color(0xFF133863)],
   );
 
   // 4. Executive Hero Card Liquid Gradient
@@ -101,17 +98,27 @@ class EmporaTheme {
     } else {
       textTheme = GoogleFonts.plusJakartaSansTextTheme(baseTextTheme).copyWith(
         displayLarge: GoogleFonts.outfit(textStyle: baseTextTheme.displayLarge),
-        displayMedium: GoogleFonts.outfit(textStyle: baseTextTheme.displayMedium),
+        displayMedium: GoogleFonts.outfit(
+          textStyle: baseTextTheme.displayMedium,
+        ),
         displaySmall: GoogleFonts.outfit(textStyle: baseTextTheme.displaySmall),
-        headlineLarge: GoogleFonts.outfit(textStyle: baseTextTheme.headlineLarge),
-        headlineMedium: GoogleFonts.outfit(textStyle: baseTextTheme.headlineMedium),
-        headlineSmall: GoogleFonts.outfit(textStyle: baseTextTheme.headlineSmall),
+        headlineLarge: GoogleFonts.outfit(
+          textStyle: baseTextTheme.headlineLarge,
+        ),
+        headlineMedium: GoogleFonts.outfit(
+          textStyle: baseTextTheme.headlineMedium,
+        ),
+        headlineSmall: GoogleFonts.outfit(
+          textStyle: baseTextTheme.headlineSmall,
+        ),
         titleLarge: GoogleFonts.outfit(textStyle: baseTextTheme.titleLarge),
         titleMedium: GoogleFonts.outfit(textStyle: baseTextTheme.titleMedium),
       );
     }
 
-    final primaryFamily = isArabic ? GoogleFonts.cairo().fontFamily : GoogleFonts.outfit().fontFamily;
+    final primaryFamily = isArabic
+        ? GoogleFonts.cairo().fontFamily
+        : GoogleFonts.outfit().fontFamily;
 
     return ThemeData(
       useMaterial3: true,
@@ -131,9 +138,7 @@ class EmporaTheme {
       snackBarTheme: SnackBarThemeData(
         backgroundColor: textPrimary,
         contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         behavior: SnackBarBehavior.floating,
       ),
     );

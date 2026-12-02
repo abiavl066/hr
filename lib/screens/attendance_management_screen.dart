@@ -1259,60 +1259,74 @@ class _AttendanceManagementScreenState extends State<AttendanceManagementScreen>
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Row(
-                                          textDirection: isAr
-                                              ? TextDirection.rtl
-                                              : TextDirection.ltr,
-                                          children: [
-                                            Container(
-                                              width: 4,
-                                              height: 18,
-                                              decoration: BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(2),
-                                                gradient: const LinearGradient(
-                                                  colors: [
-                                                    Color(0xFF10B981),
-                                                    Color(0xFF0D9488),
-                                                  ],
+                                        Expanded(
+                                          child: Row(
+                                            textDirection: isAr
+                                                ? TextDirection.rtl
+                                                : TextDirection.ltr,
+                                            children: [
+                                              Container(
+                                                width: 4,
+                                                height: 18,
+                                                decoration: BoxDecoration(
+                                                  borderRadius:
+                                                      BorderRadius.circular(2),
+                                                  gradient:
+                                                      const LinearGradient(
+                                                        colors: [
+                                                          Color(0xFF10B981),
+                                                          Color(0xFF0D9488),
+                                                        ],
+                                                      ),
                                                 ),
                                               ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              isAr
-                                                  ? 'سجل الحضور والانصراف'
-                                                  : 'Attendance History',
-                                              style: EmporaTheme.font(
-                                                isArabic: isAr,
-                                                isHeading: true,
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w800,
-                                                color: isDark
-                                                    ? Colors.white
-                                                    : const Color(0xFF0F172A),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 4,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: isDark
-                                                ? Colors.white10
-                                                : Colors.black.withValues(
-                                                    alpha: 0.05,
+                                              const SizedBox(width: 8),
+                                              Flexible(
+                                                child: Text(
+                                                  isAr
+                                                      ? 'سجل الحضور والانصراف'
+                                                      : 'Attendance History',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: EmporaTheme.font(
+                                                    isArabic: isAr,
+                                                    isHeading: true,
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: isDark
+                                                        ? Colors.white
+                                                        : const Color(
+                                                            0xFF0F172A,
+                                                          ),
                                                   ),
-                                            borderRadius: BorderRadius.circular(
-                                              12,
-                                            ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                          child: Text(
-                                            '${_filteredHistory.length} ${isAr ? 'سجلات' : 'records'}',
-                                            style: EmporaTheme.font(
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          flex: 0,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: isDark
+                                                  ? Colors.white10
+                                                  : Colors.black.withValues(
+                                                      alpha: 0.05,
+                                                    ),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                            child: Text(
+                                              '${_filteredHistory.length} ${isAr ? 'سجلات' : 'records'}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: EmporaTheme.font(
                                               isArabic: isAr,
                                               isNumber: true,
                                               fontSize: 11,
@@ -1322,6 +1336,7 @@ class _AttendanceManagementScreenState extends State<AttendanceManagementScreen>
                                                   : const Color(0xFF475569),
                                             ),
                                           ),
+                                        ),
                                         ),
                                       ],
                                     ),
@@ -1918,78 +1933,93 @@ class _AttendanceManagementScreenState extends State<AttendanceManagementScreen>
             textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981)
-                      .withValues(alpha: isDark ? 0.2 : 0.09),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.20),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
                   ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.calendar_today_rounded,
-                      size: 13,
-                      color: Color(0xFF10B981),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981)
+                        .withValues(alpha: isDark ? 0.2 : 0.09),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.20),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      dateFormatted,
-                      style: EmporaTheme.font(
-                        isArabic: isAr,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.calendar_today_rounded,
+                        size: 13,
+                        color: Color(0xFF10B981),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          dateFormatted,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: EmporaTheme.font(
+                            isArabic: isAr,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white10
-                      : const Color(0xFF6366F1).withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white12
-                        : const Color(0xFF6366F1).withValues(alpha: 0.20),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
                   ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.schedule_rounded,
-                      size: 13,
-                      color: Color(0xFF6366F1),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.white10
+                        : const Color(0xFF6366F1).withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isDark
+                          ? Colors.white12
+                          : const Color(0xFF6366F1).withValues(alpha: 0.20),
                     ),
-                    const SizedBox(width: 5),
-                    Text(
-                      shiftTimes,
-                      style: EmporaTheme.font(
-                        isArabic: isAr,
-                        isNumber: true,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: isDark
-                            ? Colors.white70
-                            : const Color(0xFF4338CA),
-                      ),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.schedule_rounded,
+                          size: 13,
+                          color: Color(0xFF6366F1),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          shiftTimes,
+                          maxLines: 1,
+                          style: EmporaTheme.font(
+                            isArabic: isAr,
+                            isNumber: true,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: isDark
+                                ? Colors.white70
+                                : const Color(0xFF4338CA),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -2607,7 +2637,7 @@ class _AttendanceManagementScreenState extends State<AttendanceManagementScreen>
                             style: EmporaTheme.font(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              
+
                               color: const Color(0xFFEF4444),
                             ),
                           ),
@@ -3153,23 +3183,33 @@ class _AttendanceManagementScreenState extends State<AttendanceManagementScreen>
             textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                isAr ? 'ملخص السجل الشهري' : 'Monthly Performance Summary',
-                style: EmporaTheme.font(
-                  isArabic: isAr,
-                  isHeading: true,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+              Expanded(
+                child: Text(
+                  isAr ? 'ملخص السجل الشهري' : 'Monthly Performance Summary',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: EmporaTheme.font(
+                    isArabic: isAr,
+                    isHeading: true,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  ),
                 ),
               ),
-              Text(
-                isAr ? '$total سجلات مسجلة' : '$total records logged',
-                style: EmporaTheme.font(
-                  isArabic: isAr,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF64748B),
+              const SizedBox(width: 8),
+              Flexible(
+                flex: 0,
+                child: Text(
+                  isAr ? '$total سجلات مسجلة' : '$total records logged',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: EmporaTheme.font(
+                    isArabic: isAr,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF64748B),
+                  ),
                 ),
               ),
             ],
@@ -3769,9 +3809,11 @@ class _AttendanceManagementScreenState extends State<AttendanceManagementScreen>
                   ),
                 ),
                 const SizedBox(width: 6),
-                Wrap(
-                  spacing: 4,
-                  children: [
+                Flexible(
+                  child: Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
                     if (isDelay)
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -3831,6 +3873,7 @@ class _AttendanceManagementScreenState extends State<AttendanceManagementScreen>
                     ),
                   ],
                 ),
+                ),
               ],
             ),
             const SizedBox(height: 10),
@@ -3840,31 +3883,37 @@ class _AttendanceManagementScreenState extends State<AttendanceManagementScreen>
               textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _buildHistoryTimeCol(
-                  isAr ? 'وقت الدخول' : 'Punch In',
-                  inTimeDisplay,
-                  isDark,
-                  color: const Color(0xFF10B981),
+                Expanded(
+                  child: _buildHistoryTimeCol(
+                    isAr ? 'وقت الدخول' : 'Punch In',
+                    inTimeDisplay,
+                    isDark,
+                    color: const Color(0xFF10B981),
+                  ),
                 ),
-                _buildHistoryTimeCol(
-                  isAr ? 'وقت الخروج' : 'Punch Out',
-                  outTimeDisplay,
-                  isDark,
-                  color: isWithoutCheckout
-                      ? (isToday
-                            ? const Color(0xFF3B82F6)
-                            : const Color(0xFFEF4444))
-                      : const Color(0xFFEF4444),
+                Expanded(
+                  child: _buildHistoryTimeCol(
+                    isAr ? 'وقت الخروج' : 'Punch Out',
+                    outTimeDisplay,
+                    isDark,
+                    color: isWithoutCheckout
+                        ? (isToday
+                              ? const Color(0xFF3B82F6)
+                              : const Color(0xFFEF4444))
+                        : const Color(0xFFEF4444),
+                  ),
                 ),
-                _buildHistoryTimeCol(
-                  isAr ? 'ساعات العمل' : 'Worked',
-                  workedDisplay,
-                  isDark,
-                  color: isWithoutCheckout
-                      ? (isToday
-                            ? const Color(0xFF3B82F6)
-                            : const Color(0xFFEF4444))
-                      : const Color(0xFF8B5CF6),
+                Expanded(
+                  child: _buildHistoryTimeCol(
+                    isAr ? 'ساعات العمل' : 'Worked',
+                    workedDisplay,
+                    isDark,
+                    color: isWithoutCheckout
+                        ? (isToday
+                              ? const Color(0xFF3B82F6)
+                              : const Color(0xFFEF4444))
+                        : const Color(0xFF8B5CF6),
+                  ),
                 ),
                 const Icon(
                   Icons.chevron_right_rounded,

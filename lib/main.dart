@@ -62,8 +62,6 @@ class _EmporaAppState extends State<EmporaApp> {
   }
 
   void _handleLogout() async {
-
-    
     AttendanceManagementScreen.clearCache();
     await SessionManager.clearSession();
     if (mounted) {

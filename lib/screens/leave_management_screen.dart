@@ -783,29 +783,37 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _buildBalanceMiniStat(
-                        label: strings.allocatedDaysLabel,
-                        value: '${b.allocated.toStringAsFixed(0)}d',
-                        color: const Color(0xFF0284C7),
-                        isAr: isAr,
+                      Expanded(
+                        child: _buildBalanceMiniStat(
+                          label: strings.allocatedDaysLabel,
+                          value: '${b.allocated.toStringAsFixed(0)}d',
+                          color: const Color(0xFF0284C7),
+                          isAr: isAr,
+                        ),
                       ),
-                      _buildBalanceMiniStat(
-                        label: strings.usedDaysLabel,
-                        value: '${b.used.toStringAsFixed(1)}d',
-                        color: const Color(0xFFF43F5E),
-                        isAr: isAr,
+                      Expanded(
+                        child: _buildBalanceMiniStat(
+                          label: strings.usedDaysLabel,
+                          value: '${b.used.toStringAsFixed(1)}d',
+                          color: const Color(0xFFF43F5E),
+                          isAr: isAr,
+                        ),
                       ),
-                      _buildBalanceMiniStat(
-                        label: strings.remainingDaysLabel,
-                        value: '${b.remaining.toStringAsFixed(1)}d',
-                        color: const Color(0xFF10B981),
-                        isAr: isAr,
+                      Expanded(
+                        child: _buildBalanceMiniStat(
+                          label: strings.remainingDaysLabel,
+                          value: '${b.remaining.toStringAsFixed(1)}d',
+                          color: const Color(0xFF10B981),
+                          isAr: isAr,
+                        ),
                       ),
-                      _buildBalanceMiniStat(
-                        label: strings.carriedForwardLabel,
-                        value: '${b.carriedForward.toStringAsFixed(1)}d',
-                        color: const Color(0xFF0C2340),
-                        isAr: isAr,
+                      Expanded(
+                        child: _buildBalanceMiniStat(
+                          label: strings.carriedForwardLabel,
+                          value: '${b.carriedForward.toStringAsFixed(1)}d',
+                          color: const Color(0xFF0C2340),
+                          isAr: isAr,
+                        ),
                       ),
                     ],
                   ),
@@ -1068,32 +1076,44 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        Icons.calendar_today_rounded,
-                                        size: 13,
+                                  Expanded(
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.calendar_today_rounded,
+                                          size: 13,
+                                          color: profile.primaryColor,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            '${_formatDate(req.startDate)} → ${_formatDate(req.endDate)}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: EmporaTheme.font(
+                                              isArabic: isAr,
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: const Color(0xFF334155),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    flex: 0,
+                                    child: Text(
+                                      '${req.days} ${isAr ? "يوم" : (req.days == 1 ? "day" : "days")}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: EmporaTheme.font(
+                                        isArabic: isAr,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
                                         color: profile.primaryColor,
                                       ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        '${_formatDate(req.startDate)} → ${_formatDate(req.endDate)}',
-                                        style: EmporaTheme.font(
-                                          isArabic: isAr,
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: const Color(0xFF334155),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  Text(
-                                    '${req.days} ${isAr ? "يوم" : (req.days == 1 ? "day" : "days")}',
-                                    style: EmporaTheme.font(
-                                      isArabic: isAr,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      color: profile.primaryColor,
                                     ),
                                   ),
                                 ],
@@ -1840,31 +1860,33 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            isAr ? 'تحديد فترة الإجازة' : 'Select Leave Period',
-                            style: EmporaTheme.font(
-                              isArabic: isAr,
-                              isHeading: true,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              color: const Color(0xFF0F172A),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isAr ? 'تحديد فترة الإجازة' : 'Select Leave Period',
+                              style: EmporaTheme.font(
+                                isArabic: isAr,
+                                isHeading: true,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                color: const Color(0xFF0F172A),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            isAr
-                                ? 'حدد تاريخ البداية ثم تابع لتحديد تاريخ النهاية'
-                                : 'Tap start date, then tap to extend end date',
-                            style: EmporaTheme.font(
-                              isArabic: isAr,
-                              fontSize: 11.5,
-                              color: const Color(0xFF64748B),
+                            const SizedBox(height: 2),
+                            Text(
+                              isAr
+                                  ? 'حدد تاريخ البداية ثم تابع لتحديد تاريخ النهاية'
+                                  : 'Tap start date, then tap to extend end date',
+                              style: EmporaTheme.font(
+                                isArabic: isAr,
+                                fontSize: 11.5,
+                                color: const Color(0xFF64748B),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       IconButton(
                         icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
@@ -2014,14 +2036,18 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                           });
                         },
                       ),
-                      Text(
-                        _formatMonthYear(displayedMonth, isAr),
-                        style: EmporaTheme.font(
-                          isArabic: isAr,
-                          isHeading: true,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w900,
-                          color: const Color(0xFF0F172A),
+                      Flexible(
+                        child: Text(
+                          _formatMonthYear(displayedMonth, isAr),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: EmporaTheme.font(
+                            isArabic: isAr,
+                            isHeading: true,
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w900,
+                            color: const Color(0xFF0F172A),
+                          ),
                         ),
                       ),
                       IconButton(
@@ -2534,31 +2560,33 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            isAr ? 'إرفاق مستند الإجازة' : 'Attach Leave Document',
-                            style: EmporaTheme.font(
-                              isArabic: isAr,
-                              isHeading: true,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              color: const Color(0xFF0F172A),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isAr ? 'إرفاق مستند الإجازة' : 'Attach Leave Document',
+                              style: EmporaTheme.font(
+                                isArabic: isAr,
+                                isHeading: true,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                color: const Color(0xFF0F172A),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            isAr
-                                ? 'التقط صورة، اختر ملفاً من جهازك، أو حدد نموذجاً'
-                                : 'Take photo, choose file, or select verified preset',
-                            style: EmporaTheme.font(
-                              isArabic: isAr,
-                              fontSize: 12,
-                              color: const Color(0xFF64748B),
+                            const SizedBox(height: 2),
+                            Text(
+                              isAr
+                                  ? 'التقط صورة، اختر ملفاً من جهازك، أو حدد نموذجاً'
+                                  : 'Take photo, choose file, or select verified preset',
+                              style: EmporaTheme.font(
+                                isArabic: isAr,
+                                fontSize: 12,
+                                color: const Color(0xFF64748B),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       IconButton(
                         icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
@@ -3038,32 +3066,39 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF0F7FF),
-                      borderRadius: BorderRadius.circular(8),
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0F7FF),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        isImage ? Icons.image_rounded : Icons.picture_as_pdf_rounded,
+                        color: const Color(0xFF0C2340),
+                        size: 16,
+                      ),
                     ),
-                    child: Icon(
-                      isImage ? Icons.image_rounded : Icons.picture_as_pdf_rounded,
-                      color: const Color(0xFF0C2340),
-                      size: 16,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        isAr ? 'معاينة المرفق' : 'Attachment Preview',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: EmporaTheme.font(
+                          isArabic: isAr,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF1E293B),
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    isAr ? 'معاينة المرفق' : 'Attachment Preview',
-                    style: EmporaTheme.font(
-                      isArabic: isAr,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1E293B),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               InkWell(
                 onTap: onClose,
                 borderRadius: BorderRadius.circular(6),
@@ -3523,15 +3558,20 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              isAr ? 'فترة الإجازة' : 'Leave Period & Dates',
-                              style: EmporaTheme.font(
-                                isArabic: isAr,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                                color: const Color(0xFF334155),
+                            Expanded(
+                              child: Text(
+                                isAr ? 'فترة الإجازة' : 'Leave Period & Dates',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: EmporaTheme.font(
+                                  isArabic: isAr,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: const Color(0xFF334155),
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             InkWell(
                               onTap: () {
                                 _openLiquidDateRangePicker(
@@ -3708,28 +3748,40 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Row(
-                                        children: [
-                                          const Icon(Icons.date_range_rounded, size: 14, color: Color(0xFF0C2340)),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            isAr ? 'إجمالي أيام الإجازة:' : 'Total Leave Days:',
-                                            style: EmporaTheme.font(
-                                              isArabic: isAr,
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: const Color(0xFF0C2340),
+                                      Expanded(
+                                        child: Row(
+                                          children: [
+                                            const Icon(Icons.date_range_rounded, size: 14, color: Color(0xFF0C2340)),
+                                            const SizedBox(width: 6),
+                                            Flexible(
+                                              child: Text(
+                                                isAr ? 'إجمالي أيام الإجازة:' : 'Total Leave Days:',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: EmporaTheme.font(
+                                                  isArabic: isAr,
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: const Color(0xFF0C2340),
+                                                ),
+                                              ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
-                                      Text(
-                                        '$days ${isAr ? "يوم" : (days == 1 ? "day" : "days")}',
-                                        style: EmporaTheme.font(
-                                          isArabic: isAr,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w900,
-                                          color: const Color(0xFF0C2340),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        flex: 0,
+                                        child: Text(
+                                          '$days ${isAr ? "يوم" : (days == 1 ? "day" : "days")}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: EmporaTheme.font(
+                                            isArabic: isAr,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w900,
+                                            color: const Color(0xFF0C2340),
+                                          ),
                                         ),
                                       ),
                                     ],
