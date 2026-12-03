@@ -2235,7 +2235,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
           child: Theme(
             data: EmporaTheme.themeFor(isArabic: isAr),
             child: Scaffold(
-              backgroundColor: const Color(0xFFF8FAFC),
+              /*// backgroundColor: const Color(0xFFF8FAFC),
+              backgroundColor: Colors.transparent,
+              body: Container(
+                decoration: const BoxDecoration(
+                  gradient: EmporaTheme.bgSurface2,
+                ),*/
+              backgroundColor: const Color(0xFFF8FAFC), //homebg
+
               body: SafeArea(
                 child: _buildActivePage(
                   strings: strings,

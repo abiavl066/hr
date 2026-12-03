@@ -296,6 +296,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                   floating: false,
                   elevation: 0,
                   backgroundColor: const Color(0xFF1E1B4B),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                   leadingWidth: 54,
                   titleSpacing: 10,
                   leading: Padding(
@@ -417,8 +420,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                   ],
                   flexibleSpace: FlexibleSpaceBar(
                     background: Container(
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         gradient: EmporaTheme.liquidHeroGradient,
+                        borderRadius: BorderRadius.circular(20),
                       ),
                       child: SafeArea(
                         bottom: false,

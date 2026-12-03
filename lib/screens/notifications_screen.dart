@@ -9,11 +9,7 @@ class NotificationsScreen extends StatefulWidget {
   final LoginResponse session;
   final VoidCallback? onBack;
 
-  const NotificationsScreen({
-    super.key,
-    required this.session,
-    this.onBack,
-  });
+  const NotificationsScreen({super.key, required this.session, this.onBack});
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -48,8 +44,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
-      if (!_loadingMore && (_notificationsResponse?.pagination.hasNextPage ?? false)) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      if (!_loadingMore &&
+          (_notificationsResponse?.pagination.hasNextPage ?? false)) {
         _loadNotifications(page: _currentPage + 1, reset: false);
       }
     }
@@ -115,7 +113,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() {
       final index = _notifications.indexWhere((n) => n.id == item.id);
       if (index != -1) {
-        _notifications[index] = item.copyWith(isRead: true, readAt: DateTime.now().toIso8601String());
+        _notifications[index] = item.copyWith(
+          isRead: true,
+          readAt: DateTime.now().toIso8601String(),
+        );
       }
     });
 
@@ -134,13 +135,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       }
     });
 
-    final res = await _authService.markAllNotificationsAsRead(uId, accessToken: token);
+    final res = await _authService.markAllNotificationsAsRead(
+      uId,
+      accessToken: token,
+    );
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          res.message.isNotEmpty ? res.message : (isAr ? 'تم تحديد جميع الإشعارات كمقروءة' : 'All notifications marked as read'),
+          res.message.isNotEmpty
+              ? res.message
+              : (isAr
+                    ? 'تم تحديد جميع الإشعارات كمقروءة'
+                    : 'All notifications marked as read'),
           style: EmporaTheme.font(isArabic: isAr),
         ),
         backgroundColor: const Color(0xFF10B981),
@@ -231,7 +239,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: Color(0xFF64748B),
+                    ),
                     onPressed: () => Navigator.of(ctx).pop(),
                   ),
                 ],
@@ -276,7 +288,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(Icons.person_outline_rounded, size: 14, color: Color(0xFF64748B)),
+                    const Icon(
+                      Icons.person_outline_rounded,
+                      size: 14,
+                      color: Color(0xFF64748B),
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       '${isAr ? "الموظف: " : "Employee: "}${item.employeeName}',
@@ -309,11 +325,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       backgroundColor: Colors.transparent,
                       shadowColor: Colors.transparent,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
                     child: Text(
                       isAr ? 'إغلاق' : 'Close',
-                      style: EmporaTheme.font(isArabic: isAr, fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white),
+                      style: EmporaTheme.font(
+                        isArabic: isAr,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),
@@ -325,7 +348,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
-  Widget _buildDetailBadge({required String label, required String value, required Color color}) {
+  Widget _buildDetailBadge({
+    required String label,
+    required String value,
+    required Color color,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -393,491 +420,642 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       valueListenable: appLanguageController,
       builder: (context, lang, _) {
         final isAr = lang == AppLanguage.ar;
-        final counts = _notificationsResponse?.counts ?? const NotificationCounts();
+        final counts =
+            _notificationsResponse?.counts ?? const NotificationCounts();
 
         return Directionality(
           textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
           child: Scaffold(
             backgroundColor: const Color(0xFFF8FAFC),
-            body: CustomScrollView(
-              controller: _scrollController,
-              slivers: [
-                // Top Sliver App Bar
-                SliverAppBar(
-                  expandedHeight: 180,
-                  pinned: true,
-                  floating: false,
-                  elevation: 0,
-                  backgroundColor: const Color(0xFF1E1B4B),
-                  leadingWidth: 54,
-                  titleSpacing: 10,
-                  leading: Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 12),
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      icon: Container(
-                        padding: const EdgeInsets.all(7.5),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          isAr ? Icons.arrow_forward_ios_rounded : Icons.arrow_back_ios_rounded,
-                          color: Colors.white,
-                          size: 15,
-                        ),
-                      ),
-                      onPressed: () {
-                        if (widget.onBack != null) {
-                          widget.onBack!();
-                        } else {
-                          Navigator.of(context).maybePop();
-                        }
-                      },
-                    ),
-                  ),
-                  title: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(7.5),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.25),
-                            width: 1,
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.notifications_active_rounded,
-                          color: Colors.white,
-                          size: 19,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              isAr ? 'الإشعارات' : 'Notifications',
-                              style: EmporaTheme.font(
-                                isArabic: isAr,
-                                isHeading: true,
-                                fontSize: 16.5,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
-                              ),
-                            ),
-                            Text(
-                              isAr ? 'مركز الإشعارات والتنبيهات المباشرة' : 'Live updates and announcements',
-                              style: EmporaTheme.font(
-                                isArabic: isAr,
-                                fontSize: 11,
-                                color: Colors.white.withValues(alpha: 0.85),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  actions: [
-                    IconButton(
-                      icon: Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.done_all_rounded, color: Colors.white, size: 18),
-                      ),
-                      tooltip: isAr ? 'تحديد الكل كمقروء' : 'Mark all read',
-                      onPressed: () => _markAllAsRead(isAr),
-                    ),
-                    IconButton(
-                      icon: Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.refresh_rounded, color: Colors.white, size: 18),
-                      ),
-                      tooltip: isAr ? 'تحديث' : 'Refresh',
-                      onPressed: () => _loadNotifications(page: 1, reset: true),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  flexibleSpace: FlexibleSpaceBar(
-                    background: Container(
-                      decoration: const BoxDecoration(
-                        gradient: EmporaTheme.liquidHeroGradient,
-                      ),
-                      child: SafeArea(
-                        bottom: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 44),
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                                children: [
-                                  _buildSummaryStat(
-                                    label: isAr ? 'الإجمالي' : 'Total',
-                                    value: counts.total.toString(),
-                                    icon: Icons.notifications_none_rounded,
-                                    isAr: isAr,
-                                  ),
-                                  Container(width: 1, height: 24, color: Colors.white.withValues(alpha: 0.2)),
-                                  _buildSummaryStat(
-                                    label: isAr ? 'غير مقروءة' : 'Unread',
-                                    value: counts.unread.toString(),
-                                    icon: Icons.mark_email_unread_rounded,
-                                    highlightColor: const Color(0xFFFCA5A5),
-                                    isAr: isAr,
-                                  ),
-                                  Container(width: 1, height: 24, color: Colors.white.withValues(alpha: 0.2)),
-                                  _buildSummaryStat(
-                                    label: isAr ? 'مقروءة' : 'Read',
-                                    value: counts.read.toString(),
-                                    icon: Icons.mark_email_read_rounded,
-                                    highlightColor: const Color(0xFF86EFAC),
-                                    isAr: isAr,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Filters & Search Sticky Header
-                SliverToBoxAdapter(
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                    child: Column(
-                      children: [
-                        // Search Box
-                        Container(
+            body: SafeArea(
+              child: CustomScrollView(
+                controller: _scrollController,
+                slivers: [
+                  // Top Sliver App Bar
+                  SliverAppBar(
+                    expandedHeight: 180,
+                    pinned: true,
+                    floating: false,
+                    elevation: 0,
+                    backgroundColor: Colors.transparent,
+                    surfaceTintColor: Colors.transparent,
+                    leadingWidth: 60,
+                    titleSpacing: 10,
+                    leading: Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 28),
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        icon: Container(
+                          padding: const EdgeInsets.all(7.5),
                           decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            isAr
+                                ? Icons.arrow_forward_ios_rounded
+                                : Icons.arrow_back_ios_rounded,
                             color: Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.03),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
+                            size: 15,
+                          ),
+                        ),
+                        onPressed: () {
+                          if (widget.onBack != null) {
+                            widget.onBack!();
+                          } else {
+                            Navigator.of(context).maybePop();
+                          }
+                        },
+                      ),
+                    ),
+                    title: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(7.5),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.25),
+                              width: 1,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.notifications_active_rounded,
+                            color: Colors.white,
+                            size: 19,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                isAr ? 'الإشعارات' : 'Notifications',
+                                style: EmporaTheme.font(
+                                  isArabic: isAr,
+                                  isHeading: true,
+                                  fontSize: 16.5,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              Text(
+                                isAr
+                                    ? 'مركز الإشعارات والتنبيهات المباشرة'
+                                    : 'Live updates and announcements',
+                                style: EmporaTheme.font(
+                                  isArabic: isAr,
+                                  fontSize: 11,
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ],
                           ),
-                          child: TextField(
-                            controller: _searchController,
-                            onSubmitted: (_) => _loadNotifications(page: 1, reset: true),
-                            style: EmporaTheme.font(isArabic: isAr, fontSize: 13),
-                            decoration: InputDecoration(
-                              hintText: isAr ? 'البحث في الإشعارات...' : 'Search notifications...',
-                              hintStyle: EmporaTheme.font(isArabic: isAr, fontSize: 12.5, color: const Color(0xFF94A3B8)),
-                              prefixIcon: const Icon(Icons.search_rounded, size: 19, color: Color(0xFF6366F1)),
-                              suffixIcon: _searchController.text.isNotEmpty
-                                  ? IconButton(
-                                      icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF94A3B8)),
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        _loadNotifications(page: 1, reset: true);
-                                      },
-                                    )
-                                  : null,
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-
-                        // Filter Pills
-                        Row(
-                          children: [
-                            _buildFilterPill(
-                              label: isAr ? 'الكل' : 'All',
-                              count: counts.total,
-                              isActive: _activeFilter == 'all',
-                              onTap: () {
-                                setState(() => _activeFilter = 'all');
-                                _loadNotifications(page: 1, reset: true);
-                              },
-                            ),
-                            const SizedBox(width: 8),
-                            _buildFilterPill(
-                              label: isAr ? 'غير مقروءة' : 'Unread',
-                              count: counts.unread,
-                              isActive: _activeFilter == 'unread',
-                              badgeColor: const Color(0xFFEF4444),
-                              onTap: () {
-                                setState(() => _activeFilter = 'unread');
-                                _loadNotifications(page: 1, reset: true);
-                              },
-                            ),
-                            const SizedBox(width: 8),
-                            _buildFilterPill(
-                              label: isAr ? 'مقروءة' : 'Read',
-                              count: counts.read,
-                              isActive: _activeFilter == 'read',
-                              badgeColor: const Color(0xFF10B981),
-                              onTap: () {
-                                setState(() => _activeFilter = 'read');
-                                _loadNotifications(page: 1, reset: true);
-                              },
-                            ),
-                          ],
                         ),
                       ],
                     ),
-                  ),
-                ),
-
-                // Notifications List
-                if (_loading)
-                  const SliverFillRemaining(
-                    child: Center(
-                      child: CircularProgressIndicator(color: Color(0xFF0C2340)),
-                    ),
-                  )
-                else if (_notifications.isEmpty)
-                  SliverFillRemaining(
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(18),
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFEEF2FF),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(Icons.notifications_off_rounded, size: 40, color: Color(0xFF0C2340)),
+                    actions: [
+                      IconButton(
+                        icon: Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            shape: BoxShape.circle,
                           ),
-                          const SizedBox(height: 14),
-                          Text(
-                            isAr ? 'لا توجد إشعارات حالياً' : 'No notifications found',
-                            style: EmporaTheme.font(
-                              isArabic: isAr,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: const Color(0xFF334155),
-                            ),
+                          child: const Icon(
+                            Icons.done_all_rounded,
+                            color: Colors.white,
+                            size: 18,
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            isAr ? 'سيتم إشعارك فور حدوث أي تحديث جديد' : 'You will be notified when updates occur',
-                            style: EmporaTheme.font(
-                              isArabic: isAr,
-                              fontSize: 12,
-                              color: const Color(0xFF64748B),
-                            ),
-                          ),
-                        ],
+                        ),
+                        tooltip: isAr ? 'تحديد الكل كمقروء' : 'Mark all read',
+                        onPressed: () => _markAllAsRead(isAr),
                       ),
-                    ),
-                  )
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                    sliver: SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (listCtx, index) {
-                          if (index == _notifications.length) {
-                            return _loadingMore
-                                ? const Center(
-                                    child: Padding(
-                                      padding: EdgeInsets.all(16),
-                                      child: CircularProgressIndicator(color: Color(0xFF0C2340), strokeWidth: 2),
-                                    ),
-                                  )
-                                : const SizedBox.shrink();
-                          }
-
-                          final item = _notifications[index];
-                          final visual = _getNotificationVisual(item);
-
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            decoration: BoxDecoration(
-                              color: item.isRead ? Colors.white : const Color(0xFFF0F5FF),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: item.isRead ? const Color(0xFFF1F5F9) : const Color(0xFFD4AF37).withValues(alpha: 0.45),
-                                width: item.isRead ? 1 : 1.3,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: item.isRead ? 0.02 : 0.05),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Material(
-                              color: Colors.transparent,
-                              borderRadius: BorderRadius.circular(16),
-                              child: InkWell(
-                                onTap: () => _openNotificationDetailsSheet(item, isAr),
-                                borderRadius: BorderRadius.circular(16),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(14),
+                      IconButton(
+                        icon: Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.refresh_rounded,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                        ),
+                        tooltip: isAr ? 'تحديث' : 'Refresh',
+                        onPressed: () =>
+                            _loadNotifications(page: 1, reset: true),
+                      ),
+                      const SizedBox(width: 24),
+                    ],
+                    flexibleSpace: Container(
+                      // Left/right margin for the blue header box only
+                      margin: const EdgeInsets.symmetric(horizontal: 10),
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0C2340),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: FlexibleSpaceBar(
+                        background: Container(
+                          decoration: BoxDecoration(
+                            gradient: EmporaTheme.liquidHeroGradient,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: SafeArea(
+                            bottom: false,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 44),
+                              child: Align(
+                                alignment: Alignment.bottomCenter,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
                                   child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceAround,
                                     children: [
-                                      // Module Icon
-                                      Container(
-                                        width: 42,
-                                        height: 42,
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            begin: Alignment.topLeft,
-                                            end: Alignment.bottomRight,
-                                            colors: visual.gradient,
-                                          ),
-                                          borderRadius: BorderRadius.circular(12),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: visual.primaryColor.withValues(alpha: 0.25),
-                                              blurRadius: 6,
-                                              offset: const Offset(0, 2),
-                                            ),
-                                          ],
-                                        ),
-                                        child: Icon(visual.icon, color: Colors.white, size: 20),
+                                      _buildSummaryStat(
+                                        label: isAr ? 'الإجمالي' : 'Total',
+                                        value: counts.total.toString(),
+                                        icon: Icons.notifications_none_rounded,
+                                        isAr: isAr,
                                       ),
-                                      const SizedBox(width: 12),
-
-                                      // Content Column
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                              children: [
-                                                Expanded(
-                                                  child: Text(
-                                                    item.localizedTitle(isAr),
-                                                    style: EmporaTheme.font(
-                                                      isArabic: isAr,
-                                                      fontSize: 13.5,
-                                                      fontWeight: item.isRead ? FontWeight.w700 : FontWeight.w900,
-                                                      color: const Color(0xFF0F172A),
-                                                    ),
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis,
-                                                  ),
-                                                ),
-                                                if (!item.isRead)
-                                                  Container(
-                                                    width: 9,
-                                                    height: 9,
-                                                    decoration: BoxDecoration(
-                                                      gradient: const LinearGradient(
-                                                        colors: [Color(0xFFD4AF37), Color(0xFFF9DC7A)],
-                                                      ),
-                                                      shape: BoxShape.circle,
-                                                      boxShadow: [
-                                                        BoxShadow(
-                                                          color: const Color(0xFFD4AF37).withValues(alpha: 0.6),
-                                                          blurRadius: 4,
-                                                          spreadRadius: 1,
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 3),
-                                            Text(
-                                              item.localizedMessage(isAr),
-                                              style: EmporaTheme.font(
-                                                isArabic: isAr,
-                                                fontSize: 12,
-                                                color: const Color(0xFF475569),
-                                              ),
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            const SizedBox(height: 8),
-                                            Row(
-                                              children: [
-                                                Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                  decoration: BoxDecoration(
-                                                    color: visual.primaryColor.withValues(alpha: 0.10),
-                                                    borderRadius: BorderRadius.circular(6),
-                                                  ),
-                                                  child: Text(
-                                                    item.moduleLabel(isAr),
-                                                    style: TextStyle(
-                                                      fontSize: 10,
-                                                      fontWeight: FontWeight.w700,
-                                                      color: visual.primaryColor,
-                                                    ),
-                                                  ),
-                                                ),
-                                                if (item.priority == 'HIGH' || item.priority == 'URGENT') ...[
-                                                  const SizedBox(width: 6),
-                                                  Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                    decoration: BoxDecoration(
-                                                      color: const Color(0xFFFEF2F2),
-                                                      borderRadius: BorderRadius.circular(6),
-                                                    ),
-                                                    child: Text(
-                                                      item.priority,
-                                                      style: const TextStyle(
-                                                        fontSize: 10,
-                                                        fontWeight: FontWeight.w700,
-                                                        color: Color(0xFFDC2626),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                                const Spacer(),
-                                                Text(
-                                                  item.timeAgo(isAr),
-                                                  style: const TextStyle(
-                                                    fontSize: 11,
-                                                    color: Color(0xFF94A3B8),
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ],
+                                      Container(
+                                        width: 1,
+                                        height: 24,
+                                        color: Colors.white.withValues(
+                                          alpha: 0.2,
                                         ),
+                                      ),
+                                      _buildSummaryStat(
+                                        label: isAr ? 'غير مقروءة' : 'Unread',
+                                        value: counts.unread.toString(),
+                                        icon: Icons.mark_email_unread_rounded,
+                                        highlightColor: const Color(0xFFFCA5A5),
+                                        isAr: isAr,
+                                      ),
+                                      Container(
+                                        width: 1,
+                                        height: 24,
+                                        color: Colors.white.withValues(
+                                          alpha: 0.2,
+                                        ),
+                                      ),
+                                      _buildSummaryStat(
+                                        label: isAr ? 'مقروءة' : 'Read',
+                                        value: counts.read.toString(),
+                                        icon: Icons.mark_email_read_rounded,
+                                        highlightColor: const Color(0xFF86EFAC),
+                                        isAr: isAr,
                                       ),
                                     ],
                                   ),
                                 ),
                               ),
                             ),
-                          );
-                        },
-                        childCount: _notifications.length + (_notificationsResponse?.pagination.hasNextPage ?? false ? 1 : 0),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-              ],
+
+                  // Filters & Search Sticky Header
+                  SliverToBoxAdapter(
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                      child: Column(
+                        children: [
+                          // Search Box
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(14),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.03),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: TextField(
+                              controller: _searchController,
+                              onSubmitted: (_) =>
+                                  _loadNotifications(page: 1, reset: true),
+                              style: EmporaTheme.font(
+                                isArabic: isAr,
+                                fontSize: 13,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: isAr
+                                    ? 'البحث في الإشعارات...'
+                                    : 'Search notifications...',
+                                hintStyle: EmporaTheme.font(
+                                  isArabic: isAr,
+                                  fontSize: 12.5,
+                                  color: const Color(0xFF94A3B8),
+                                ),
+                                prefixIcon: const Icon(
+                                  Icons.search_rounded,
+                                  size: 19,
+                                  color: Color(0xFF6366F1),
+                                ),
+                                suffixIcon: _searchController.text.isNotEmpty
+                                    ? IconButton(
+                                        icon: const Icon(
+                                          Icons.close_rounded,
+                                          size: 18,
+                                          color: Color(0xFF94A3B8),
+                                        ),
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          _loadNotifications(
+                                            page: 1,
+                                            reset: true,
+                                          );
+                                        },
+                                      )
+                                    : null,
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+
+                          // Filter Pills
+                          Row(
+                            children: [
+                              _buildFilterPill(
+                                label: isAr ? 'الكل' : 'All',
+                                count: counts.total,
+                                isActive: _activeFilter == 'all',
+                                onTap: () {
+                                  setState(() => _activeFilter = 'all');
+                                  _loadNotifications(page: 1, reset: true);
+                                },
+                              ),
+                              const SizedBox(width: 8),
+                              _buildFilterPill(
+                                label: isAr ? 'غير مقروءة' : 'Unread',
+                                count: counts.unread,
+                                isActive: _activeFilter == 'unread',
+                                badgeColor: const Color(0xFFEF4444),
+                                onTap: () {
+                                  setState(() => _activeFilter = 'unread');
+                                  _loadNotifications(page: 1, reset: true);
+                                },
+                              ),
+                              const SizedBox(width: 8),
+                              _buildFilterPill(
+                                label: isAr ? 'مقروءة' : 'Read',
+                                count: counts.read,
+                                isActive: _activeFilter == 'read',
+                                badgeColor: const Color(0xFF10B981),
+                                onTap: () {
+                                  setState(() => _activeFilter = 'read');
+                                  _loadNotifications(page: 1, reset: true);
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // Notifications List
+                  if (_loading)
+                    const SliverFillRemaining(
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: Color(0xFF0C2340),
+                        ),
+                      ),
+                    )
+                  else if (_notifications.isEmpty)
+                    SliverFillRemaining(
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(18),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFEEF2FF),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.notifications_off_rounded,
+                                size: 40,
+                                color: Color(0xFF0C2340),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              isAr
+                                  ? 'لا توجد إشعارات حالياً'
+                                  : 'No notifications found',
+                              style: EmporaTheme.font(
+                                isArabic: isAr,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF334155),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              isAr
+                                  ? 'سيتم إشعارك فور حدوث أي تحديث جديد'
+                                  : 'You will be notified when updates occur',
+                              style: EmporaTheme.font(
+                                isArabic: isAr,
+                                fontSize: 12,
+                                color: const Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                      sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (listCtx, index) {
+                            if (index == _notifications.length) {
+                              return _loadingMore
+                                  ? const Center(
+                                      child: Padding(
+                                        padding: EdgeInsets.all(16),
+                                        child: CircularProgressIndicator(
+                                          color: Color(0xFF0C2340),
+                                          strokeWidth: 2,
+                                        ),
+                                      ),
+                                    )
+                                  : const SizedBox.shrink();
+                            }
+
+                            final item = _notifications[index];
+                            final visual = _getNotificationVisual(item);
+
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              decoration: BoxDecoration(
+                                color: item.isRead
+                                    ? Colors.white
+                                    : const Color(0xFFF0F5FF),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: item.isRead
+                                      ? const Color(0xFFF1F5F9)
+                                      : const Color(0xFFD4AF37)
+                                            .withValues(alpha: 0.45),
+                                  width: item.isRead ? 1 : 1.3,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(
+                                      alpha: item.isRead ? 0.02 : 0.05,
+                                    ),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Material(
+                                color: Colors.transparent,
+                                borderRadius: BorderRadius.circular(16),
+                                child: InkWell(
+                                  onTap: () =>
+                                      _openNotificationDetailsSheet(item, isAr),
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(14),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        // Module Icon
+                                        Container(
+                                          width: 42,
+                                          height: 42,
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                              colors: visual.gradient,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: visual.primaryColor
+                                                    .withValues(alpha: 0.25),
+                                                blurRadius: 6,
+                                                offset: const Offset(0, 2),
+                                              ),
+                                            ],
+                                          ),
+                                          child: Icon(
+                                            visual.icon,
+                                            color: Colors.white,
+                                            size: 20,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+
+                                        // Content Column
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment
+                                                        .spaceBetween,
+                                                children: [
+                                                  Expanded(
+                                                    child: Text(
+                                                      item.localizedTitle(isAr),
+                                                      style: EmporaTheme.font(
+                                                        isArabic: isAr,
+                                                        fontSize: 13.5,
+                                                        fontWeight: item.isRead
+                                                            ? FontWeight.w700
+                                                            : FontWeight.w900,
+                                                        color: const Color(
+                                                          0xFF0F172A,
+                                                        ),
+                                                      ),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                  if (!item.isRead)
+                                                    Container(
+                                                      width: 9,
+                                                      height: 9,
+                                                      decoration: BoxDecoration(
+                                                        gradient:
+                                                            const LinearGradient(
+                                                              colors: [
+                                                                Color(
+                                                                  0xFFD4AF37,
+                                                                ),
+                                                                Color(
+                                                                  0xFFF9DC7A,
+                                                                ),
+                                                              ],
+                                                            ),
+                                                        shape: BoxShape.circle,
+                                                        boxShadow: [
+                                                          BoxShadow(
+                                                            color:
+                                                                const Color(
+                                                                  0xFFD4AF37,
+                                                                ).withValues(
+                                                                  alpha: 0.6,
+                                                                ),
+                                                            blurRadius: 4,
+                                                            spreadRadius: 1,
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 3),
+                                              Text(
+                                                item.localizedMessage(isAr),
+                                                style: EmporaTheme.font(
+                                                  isArabic: isAr,
+                                                  fontSize: 12,
+                                                  color: const Color(
+                                                    0xFF475569,
+                                                  ),
+                                                ),
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              const SizedBox(height: 8),
+                                              Row(
+                                                children: [
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 6,
+                                                          vertical: 2,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      color: visual.primaryColor
+                                                          .withValues(
+                                                            alpha: 0.10,
+                                                          ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            6,
+                                                          ),
+                                                    ),
+                                                    child: Text(
+                                                      item.moduleLabel(isAr),
+                                                      style: TextStyle(
+                                                        fontSize: 10,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color:
+                                                            visual.primaryColor,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  if (item.priority == 'HIGH' ||
+                                                      item.priority ==
+                                                          'URGENT') ...[
+                                                    const SizedBox(width: 6),
+                                                    Container(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 6,
+                                                            vertical: 2,
+                                                          ),
+                                                      decoration: BoxDecoration(
+                                                        color: const Color(
+                                                          0xFFFEF2F2,
+                                                        ),
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              6,
+                                                            ),
+                                                      ),
+                                                      child: Text(
+                                                        item.priority,
+                                                        style: const TextStyle(
+                                                          fontSize: 10,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          color: Color(
+                                                            0xFFDC2626,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                  const Spacer(),
+                                                  Text(
+                                                    item.timeAgo(isAr),
+                                                    style: const TextStyle(
+                                                      fontSize: 11,
+                                                      color: Color(0xFF94A3B8),
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                          childCount:
+                              _notifications.length +
+                              (_notificationsResponse?.pagination.hasNextPage ??
+                                      false
+                                  ? 1
+                                  : 0),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         );
@@ -898,7 +1076,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: highlightColor ?? Colors.white.withValues(alpha: 0.8)),
+            Icon(
+              icon,
+              size: 14,
+              color: highlightColor ?? Colors.white.withValues(alpha: 0.8),
+            ),
             const SizedBox(width: 4),
             Text(
               label,
@@ -986,7 +1168,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 decoration: BoxDecoration(
                   color: isActive
                       ? Colors.white.withValues(alpha: 0.25)
-                      : (badgeColor?.withValues(alpha: 0.15) ?? const Color(0xFFF1F5F9)),
+                      : (badgeColor?.withValues(alpha: 0.15) ??
+                            const Color(0xFFF1F5F9)),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -994,7 +1177,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
-                    color: isActive ? Colors.white : (badgeColor ?? const Color(0xFF475569)),
+                    color: isActive
+                        ? Colors.white
+                        : (badgeColor ?? const Color(0xFF475569)),
                   ),
                 ),
               ),
@@ -1017,4 +1202,3 @@ class _NotificationVisual {
     required this.primaryColor,
   });
 }
-

@@ -307,9 +307,13 @@ class _LoginScreenState extends State<LoginScreen> {
         return Theme(
           data: EmporaTheme.themeFor(isArabic: strings.isAr),
           child: Scaffold(
-            backgroundColor: Colors.white,
-            body: Stack(
-            children: [
+            backgroundColor: Colors.transparent,
+            body: Container(
+              decoration: const BoxDecoration(
+                gradient: EmporaTheme.bgSurface2,
+              ),
+              child: Stack(
+                children: [
               // Liquid Ambient Glow Orbs in JCOP 360 Liquid Gold & Midnight Navy
               Positioned(
                 top: -60,
@@ -707,6 +711,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
             ],
           ),
+            ),
         ),
       );
     },

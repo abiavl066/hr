@@ -20,9 +20,10 @@ class EmporaTheme {
   static const Color luminousCyan = Color(0xFF0E2A54); // Deep Steel Navy
 
   // Pure white background & clean luxury surfaces
-  static const Color bgWhite = Color(0xFFFFFFFF);
+  static const Color bgWhite = Colors.transparent;
   static const Color bgDeep = Color(0xFFFFFFFF);
   static const Color bgSurface = Color(0xFFF8FAFC);
+
   static const Color bgCard = Color(0xFFFFFFFF);
   static const Color bgInput = Color(0xFFF8FAFC);
   static const Color borderSubtle = Color(0xFFE2E8F0);
@@ -34,6 +35,25 @@ class EmporaTheme {
   static const Color successGreen = Color(0xFF0C2340);
   static const Color warningAmber = Color(0xFFC59A30);
   static const Color errorRose = Color(0xFF991B1B);
+
+  static const LinearGradient bgSurface2 = LinearGradient(
+    begin: Alignment(1.2136, -0.4911),
+    end: Alignment(-1.5708, 0.6356),
+    colors: [
+      Color(0xFFBBDAFE),
+      Color(0xFFDDE7FB),
+      Color(0xFFE1EAFC),
+      Color(0xFFFFFFFF),
+      Color(0xFFE9F0FD),
+      Color(0xFFDCE7FB),
+      Color(0xFFFAFCFE),
+      Color(0xFFC1DBF9),
+      Color(0xFFCEDFF9),
+    ],
+    stops: [0.0, 0.0663, 0.1794, 0.2436, 0.3504, 0.6128, 0.6916, 0.9816, 1.0],
+  );
+
+  //back ground linear gradient
 
   // ─── STUNNING LIQUID GRADIENTS ─────────────────────────────────────────────
   // 1. Executive Midnight Navy Liquid Gradient (From "Sign In to Jcop360" Pill)
@@ -189,3 +209,21 @@ class EmporaTheme {
     );
   }
 }
+// new
+
+const LinearGradient appBackgroundGradient = LinearGradient(
+  begin: Alignment(1.2136, -0.4911),
+  end: Alignment(-1.5708, 0.6356),
+  colors: [
+    Color(0xFFBBDAFE),
+    Color(0xFFDDE7FB),
+    Color(0xFFE1EAFC),
+    Color(0xFFFFFFFF),
+    Color(0xFFE9F0FD),
+    Color(0xFFDCE7FB),
+    Color(0xFFFAFCFE),
+    Color(0xFFC1DBF9),
+    Color(0xFFCEDFF9),
+  ],
+  stops: [0.0, 0.0663, 0.1794, 0.2436, 0.3504, 0.6128, 0.6916, 0.9816, 1.0],
+);
