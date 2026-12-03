@@ -95,6 +95,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   VoidCallback? _onShiftsLoaded;
   final TextEditingController _shiftsSearchController = TextEditingController();
   String _shiftsFilter = 'all';
+  String _assetFilter = 'current';
   AttendanceListResponse? _attendanceList;
   AttendanceAnalyticsResponse? _attendanceAnalytics;
   AttendanceRecord? _todayAttendance;
@@ -1094,16 +1095,15 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
         token: accessToken,
       );
       final rows = await service.fetchMyAssignments();
-      final active =
-          rows.map(MyAssignment.fromJson).where((a) => a.isActive).toList()
-            ..sort(
-              (a, b) => (b.assignedDate ?? DateTime(1900)).compareTo(
-                a.assignedDate ?? DateTime(1900),
-              ),
-            );
+      final allAssignments = rows.map(MyAssignment.fromJson).toList()
+        ..sort(
+          (a, b) => (b.assignedDate ?? DateTime(1900)).compareTo(
+            a.assignedDate ?? DateTime(1900),
+          ),
+        );
 
       final items = await Future.wait(
-        active.map((a) async {
+        allAssignments.map((a) async {
           Map<String, dynamic>? asset;
           if (a.assetId.isNotEmpty) {
             try {
@@ -10425,12 +10425,18 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     required AppStrings strings,
   }) {
     const accent = Color(0xFF0D9488);
+    final currentAssets = assets.where((e) => e.assignment.isActive).toList();
+    final returnedAssets = assets.where((e) => !e.assignment.isActive).toList();
+    final filteredAssets = _assetFilter == 'returned'
+        ? returnedAssets
+        : currentAssets;
+
     return _ExecutiveSectionCard(
       title: isAr ? 'إدارة الأصول' : 'Assets Management',
       icon: Icons.inventory_2_rounded,
       accent: accent,
-      trailingBadge: assets.isNotEmpty
-          ? '${assets.length} ${isAr ? "أصول" : "assets"}'
+      trailingBadge: filteredAssets.isNotEmpty
+          ? '${filteredAssets.length} ${isAr ? "أصول" : "assets"}'
           : null,
       isArabic: isAr,
       child: Column(
@@ -10440,9 +10446,13 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
             children: [
               Expanded(
                 child: Text(
-                  isAr
-                      ? 'الأصول والعهد المخصصة لك حالياً'
-                      : 'Company assets currently assigned to you',
+                  _assetFilter == 'returned'
+                      ? (isAr
+                            ? 'الأصول التي تم إرجاعها سابقاً'
+                            : 'Previously returned company assets')
+                      : (isAr
+                            ? 'الأصول والعهد المخصصة لك حالياً'
+                            : 'Company assets currently assigned to you'),
                   style: EmporaTheme.font(
                     isArabic: isAr,
                     fontSize: 12,
@@ -10480,14 +10490,39 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                         fontWeight: FontWeight.w700,
                       ),
                     ),*/
-                    const SizedBox(width: 4),
-                    Icon(
+                    //const SizedBox(width: 4),
+
+                    /* Icon(
                       isAr
                           ? Icons.arrow_back_rounded
                           : Icons.arrow_forward_rounded,
                       size: 14,
-                    ),
+                    ),*/
                   ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _buildAssetFilterChip(
+                  label: isAr ? 'الأصول الحالية' : 'Current Asset',
+                  count: currentAssets.length,
+                  isSelected: _assetFilter == 'current',
+                  isArabic: isAr,
+                  onTap: () => setState(() => _assetFilter = 'current'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildAssetFilterChip(
+                  label: isAr ? 'الأصول المُرجَعة' : 'Returned Asset',
+                  count: returnedAssets.length,
+                  isSelected: _assetFilter == 'returned',
+                  isArabic: isAr,
+                  onTap: () => setState(() => _assetFilter = 'returned'),
                 ),
               ),
             ],
@@ -10500,14 +10535,18 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                 child: CircularProgressIndicator(),
               ),
             )
-          else if (assets.isEmpty)
+          else if (filteredAssets.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
               child: Center(
                 child: Text(
-                  isAr
-                      ? 'لا توجد أصول مخصصة لك حالياً'
-                      : 'No assets assigned to you yet',
+                  _assetFilter == 'returned'
+                      ? (isAr
+                            ? 'لا توجد أصول مُرجَعة'
+                            : 'No returned assets found')
+                      : (isAr
+                            ? 'لا توجد أصول مخصصة لك حالياً'
+                            : 'No current assets assigned to you'),
                   style: EmporaTheme.font(
                     isArabic: isAr,
                     fontSize: 13,
@@ -10517,8 +10556,70 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
               ),
             )
           else
-            ...assets.map((item) => _buildAssetCardItem(item, isAr)),
+            ...filteredAssets.map((item) => _buildAssetCardItem(item, isAr)),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAssetFilterChip({
+    required String label,
+    required int count,
+    required bool isSelected,
+    required bool isArabic,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          gradient: isSelected ? EmporaTheme.buttonGradient : null,
+          color: isSelected ? null : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(12),
+          border: isSelected
+              ? EmporaTheme.goldBorder
+              : Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: EmporaTheme.font(
+                  isArabic: isArabic,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: isSelected ? Colors.white : const Color(0xFF334155),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? Colors.white.withValues(alpha: 0.20)
+                    : const Color(0xFFE2E8F0),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                '$count',
+                style: EmporaTheme.font(
+                  isArabic: false,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  color: isSelected ? Colors.white : const Color(0xFF475569),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -10539,6 +10640,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
               employeeId: _resolveEmployeeId(),
               baseUrl: AuthService.baseUrl,
               token: widget.session.tokens?.accessToken ?? '',
+              initialAsset: item,
             ),
           ),
         ).then((_) {
@@ -10676,6 +10778,26 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                           ),
                         ),
                       ),
+                      if (assignment.returnedDate != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFBEB),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${isAr ? "تاريخ الإرجاع" : "Returned"}: ${assignment.returnedDate!.day.toString().padLeft(2, '0')}/${assignment.returnedDate!.month.toString().padLeft(2, '0')}/${assignment.returnedDate!.year}',
+                            style: EmporaTheme.font(
+                              isArabic: isAr,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFFD97706),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ],
@@ -14935,7 +15057,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                         _shiftsList?.total ??
                         _shiftsList?.data.length;
                   } else if (index == 5) {
-                    count = _myAssetsList?.length;
+                    count = _myAssetsList
+                        ?.where((item) => item.assignment.isActive)
+                        .length;
                   }
 
                   return _buildCompanyTabPill(

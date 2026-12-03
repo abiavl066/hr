@@ -21,6 +21,25 @@ Map<String, dynamic> objectOf(dynamic res) {
 
 String idOf(Map<String, dynamic> j) => (j['_id'] ?? j['id'] ?? '').toString();
 
+String personNameOf(dynamic raw, {bool isArabic = false}) {
+  if (raw is Map) {
+    final en =
+        (raw['fullNameEnglish'] ?? raw['name'] ?? raw['username'] ?? '')
+            .toString()
+            .trim();
+    final ar =
+        (raw['fullNameArabic'] ??
+                raw['fullNameEnglish'] ??
+                raw['name'] ??
+                raw['username'] ??
+                '')
+            .toString()
+            .trim();
+    return isArabic ? (ar.isNotEmpty ? ar : en) : (en.isNotEmpty ? en : ar);
+  }
+  return '';
+}
+
 // ── Service ─────────────────────────────────────────────────
 
 class MyAssetService {

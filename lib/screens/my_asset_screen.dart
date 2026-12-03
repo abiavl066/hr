@@ -22,6 +22,7 @@ class MyAssetScreen extends StatefulWidget {
   /// Header bell badge count (0 na badge theriyaadhu)
   final int notificationCount;
   final VoidCallback? onNotificationTap;
+  final MyAssetData? initialAsset;
 
   const MyAssetScreen({
     super.key,
@@ -30,6 +31,7 @@ class MyAssetScreen extends StatefulWidget {
     required this.token,
     this.notificationCount = 0,
     this.onNotificationTap,
+    this.initialAsset,
   });
 
   @override
@@ -44,16 +46,16 @@ class _MyAssetScreenState extends State<MyAssetScreen>
   );
   Timer? _autoSyncTimer;
   bool _isSyncing = false;
-  bool _isLoading = true;
+  late bool _isLoading = widget.initialAsset == null;
   Object? _error;
-  MyAssetData? _data;
+  late MyAssetData? _data = widget.initialAsset;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     AppUpdateBus.updates.addListener(_onGlobalAppUpdate);
-    _load();
+    _load(silent: widget.initialAsset != null);
     _startAutoSync();
   }
 
@@ -104,22 +106,56 @@ class _MyAssetScreenState extends State<MyAssetScreen>
     try {
       // Token-based endpoint: backend returns only the logged-in user's assets.
       final rows = await _service.fetchMyAssignments();
-
-      final active =
-          rows.map(MyAssignment.fromJson).where((a) => a.isActive).toList()
-            ..sort(
-              (a, b) => (b.assignedDate ?? DateTime(1900)).compareTo(
-                a.assignedDate ?? DateTime(1900),
-              ),
-            );
+      final allAssignments = rows.map(MyAssignment.fromJson).toList();
 
       MyAssetData? result;
-      if (active.isNotEmpty) {
-        final current = active.first;
-        final asset = current.assetId.isEmpty
-            ? null
-            : await _service.fetchAssetById(current.assetId);
+      final target = widget.initialAsset?.assignment;
+
+      if (target != null) {
+        MyAssignment? matched;
+        if (target.id.isNotEmpty) {
+          for (final a in allAssignments) {
+            if (a.id == target.id) {
+              matched = a;
+              break;
+            }
+          }
+        }
+        matched ??= allAssignments.cast<MyAssignment?>().firstWhere(
+          (a) =>
+              a != null &&
+              a.assetId == target.assetId &&
+              a.assignedDate == target.assignedDate &&
+              a.returnedDate == target.returnedDate,
+          orElse: () => target,
+        );
+
+        final current = matched ?? target;
+        Map<String, dynamic>? asset = widget.initialAsset?.asset;
+        if (current.assetId.isNotEmpty) {
+          try {
+            final fetchedAsset = await _service.fetchAssetById(current.assetId);
+            if (fetchedAsset != null) {
+              asset = fetchedAsset;
+            }
+          } catch (_) {}
+        }
         result = MyAssetData(assignment: current, asset: asset);
+      } else {
+        final active = allAssignments.where((a) => a.isActive).toList()
+          ..sort(
+            (a, b) => (b.assignedDate ?? DateTime(1900)).compareTo(
+              a.assignedDate ?? DateTime(1900),
+            ),
+          );
+
+        if (active.isNotEmpty) {
+          final current = active.first;
+          final asset = current.assetId.isEmpty
+              ? null
+              : await _service.fetchAssetById(current.assetId);
+          result = MyAssetData(assignment: current, asset: asset);
+        }
       }
 
       if (!mounted) return;
@@ -179,9 +215,7 @@ class _MyAssetScreenState extends State<MyAssetScreen>
                         onFlagTap: () => _toggleLanguage(isAr),
                         onBellTap: widget.onNotificationTap,
                       ),
-                      Expanded(
-                        child: _buildBody(isAr),
-                      ),
+                      Expanded(child: _buildBody(isAr)),
                     ],
                   ),
                 ),
@@ -200,11 +234,7 @@ class _MyAssetScreenState extends State<MyAssetScreen>
       );
     }
     if (_error != null && _data == null) {
-      return _ErrorView(
-        message: '$_error',
-        onRetry: _reload,
-        isAr: isAr,
-      );
+      return _ErrorView(message: '$_error', onRetry: _reload, isAr: isAr);
     }
     final data = _data;
     if (data == null) {
@@ -595,10 +625,12 @@ class _AssetDetail extends StatelessWidget {
 
     final assignedDate = a.assignedDate;
     final expected = a.expectedReturnDate;
+    final endRef = a.returnedDate ?? now;
     final daysHeld = assignedDate == null
         ? null
-        : now.difference(assignedDate).inDays;
-    final overdueDays = (expected != null && expected.isBefore(now))
+        : endRef.difference(assignedDate).inDays.clamp(0, 999999);
+    final overdueDays =
+        (a.isActive && expected != null && expected.isBefore(now))
         ? now.difference(expected).inDays
         : 0;
 
@@ -608,7 +640,9 @@ class _AssetDetail extends StatelessWidget {
     final assetType = data.localizedAssetType(isAr);
     final condition = a.localizedCondition(isAr);
     final location = data.localizedLocation(isAr);
-    final statusText = a.localizedStatus(isAr);
+    final statusText = a.localizedStatus(isAr).isNotEmpty
+        ? a.localizedStatus(isAr)
+        : (!a.isActive ? (isAr ? 'تم الإرجاع' : 'Returned') : '');
 
     final specTiles = <_AssetSpecItem>[
       _AssetSpecItem(
@@ -635,6 +669,13 @@ class _AssetDetail extends StatelessWidget {
         icon: Icons.shield_outlined,
         label: isAr ? 'انتهاء الضمان' : 'Warranty Ends',
         value: warrantyStr,
+      ),
+      _AssetSpecItem(
+        icon: Icons.person_outline_rounded,
+        label: isAr ? 'مُسلَّم من قِبل' : 'Assigned By',
+        value: data.localizedAssignedBy(isAr).isEmpty
+            ? '—'
+            : data.localizedAssignedBy(isAr),
       ),
       if (statusText.isNotEmpty)
         _AssetSpecItem(
@@ -748,9 +789,13 @@ class _AssetDetail extends StatelessWidget {
                             ],
                           ),
                         ),
-                        if (a.status.isNotEmpty) ...[
+                        if (statusText.isNotEmpty) ...[
                           const SizedBox(width: 8),
-                          _StatusPill(label: statusText, isAr: isAr),
+                          _StatusPill(
+                            label: statusText,
+                            isAr: isAr,
+                            isReturned: !a.isActive,
+                          ),
                         ],
                       ],
                     ),
@@ -778,11 +823,17 @@ class _AssetDetail extends StatelessWidget {
                         if (daysHeld != null)
                           _HeroChip(
                             icon: Icons.schedule_rounded,
-                            label: isAr
-                                ? (daysHeld == 1
-                                      ? 'يوم واحد بحوزتك'
-                                      : '$daysHeld يوم بحوزتك')
-                                : '$daysHeld days with you',
+                            label: a.isActive
+                                ? (isAr
+                                      ? (daysHeld == 1
+                                            ? 'يوم واحد بحوزتك'
+                                            : '$daysHeld يوم بحوزتك')
+                                      : '$daysHeld days with you')
+                                : (isAr
+                                      ? (daysHeld == 1
+                                            ? 'مدة الاستخدام: يوم واحد'
+                                            : 'مدة الاستخدام: $daysHeld يوم')
+                                      : 'Held for $daysHeld days'),
                             isAr: isAr,
                           ),
                       ],
@@ -889,6 +940,14 @@ class _AssetDetail extends StatelessWidget {
                 _HandoverNoteBox(
                   label: isAr ? 'ملاحظات التسليم' : 'Handover Notes',
                   note: a.handoverNotes.trim(),
+                  isArabic: isAr,
+                ),
+              ],
+              if (a.returnNotes.trim().isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _HandoverNoteBox(
+                  label: isAr ? 'ملاحظات الإرجاع' : 'Return Notes',
+                  note: a.returnNotes.trim(),
                   isArabic: isAr,
                 ),
               ],
@@ -1155,7 +1214,12 @@ class _HandoverNoteBox extends StatelessWidget {
 class _StatusPill extends StatelessWidget {
   final String label;
   final bool isAr;
-  const _StatusPill({required this.label, required this.isAr});
+  final bool isReturned;
+  const _StatusPill({
+    required this.label,
+    required this.isAr,
+    this.isReturned = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1172,8 +1236,10 @@ class _StatusPill extends StatelessWidget {
           Container(
             width: 7,
             height: 7,
-            decoration: const BoxDecoration(
-              color: Color(0xFF34D399),
+            decoration: BoxDecoration(
+              color: isReturned
+                  ? const Color(0xFFFBBF24)
+                  : const Color(0xFF34D399),
               shape: BoxShape.circle,
             ),
           ),

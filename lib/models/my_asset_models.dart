@@ -11,6 +11,8 @@ class MyAssignment {
   final String handoverNotes;
   final String returnNotes;
   final String status;
+  final String createdByNameEnglish;
+  final String createdByNameArabic;
 
   MyAssignment({
     required this.id,
@@ -23,6 +25,8 @@ class MyAssignment {
     this.handoverNotes = '',
     this.returnNotes = '',
     this.status = '',
+    this.createdByNameEnglish = '',
+    this.createdByNameArabic = '',
   });
 
   factory MyAssignment.fromJson(Map<String, dynamic> j) {
@@ -36,6 +40,13 @@ class MyAssignment {
             '')
         .toString();
 
+    final rawCreatedBy =
+        j['createdBy'] ??
+        j['assignedBy'] ??
+        (rawAsset is Map ? (rawAsset['createdBy'] ?? rawAsset['assignedBy']) : null);
+    final createdByEn = personNameOf(rawCreatedBy, isArabic: false);
+    final createdByAr = personNameOf(rawCreatedBy, isArabic: true);
+
     return MyAssignment(
       id: idOf(j),
       assetId: assetId,
@@ -47,7 +58,18 @@ class MyAssignment {
       handoverNotes: j['handoverNotes']?.toString() ?? '',
       returnNotes: j['returnNotes']?.toString() ?? '',
       status: j['status']?.toString() ?? '',
+      createdByNameEnglish: createdByEn,
+      createdByNameArabic: createdByAr,
     );
+  }
+
+  String localizedAssignedBy(bool isAr) {
+    if (isAr) {
+      if (createdByNameArabic.isNotEmpty) return createdByNameArabic;
+      return createdByNameEnglish;
+    }
+    if (createdByNameEnglish.isNotEmpty) return createdByNameEnglish;
+    return createdByNameArabic;
   }
 
   bool get isActive => returnedDate == null;
@@ -224,5 +246,15 @@ class MyAssetData {
     }
     return '${asset?['buildingFloor'] ?? ''} ${asset?['roomOrDesk'] ?? ''}'
         .trim();
+  }
+
+  String localizedAssignedBy(bool isAr) {
+    final fromAssignment = assignment.localizedAssignedBy(isAr);
+    if (fromAssignment.isNotEmpty) return fromAssignment;
+    final fromAsset = personNameOf(
+      asset?['createdBy'] ?? asset?['assignedBy'],
+      isArabic: isAr,
+    );
+    return fromAsset;
   }
 }
