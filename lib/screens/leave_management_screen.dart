@@ -160,6 +160,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
 
   // Request filter state
   String _requestsFilter = 'all'; // 'all', 'pending', 'approved', 'rejected'
+  DateTimeRange? _requestsDateRange; // date filter for the requests tab
+  String? _requestsTypeKey; // leave type filter (null = all types)
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -274,6 +276,27 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
     } catch (_) {
       return iso.split('T').first;
     }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // REQUESTS DATE FILTER HELPERS
+  // ─────────────────────────────────────────────────────────────────────────
+  DateTime? _toDate(dynamic v) {
+    if (v == null) return null;
+    if (v is DateTime) return v;
+    return DateTime.tryParse(v.toString());
+  }
+
+  DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  /// A request matches when its leave period overlaps the selected range.
+  bool _overlapsRange(dynamic start, dynamic end, DateTimeRange range) {
+    final s = _toDate(start);
+    if (s == null) return true; // unparseable date: don't hide the request
+    final e = _toDate(end) ?? s;
+    final rs = _dateOnly(range.start);
+    final re = _dateOnly(range.end);
+    return !_dateOnly(s).isAfter(re) && !_dateOnly(e).isBefore(rs);
   }
 
   @override
@@ -906,7 +929,9 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
     }
 
     final currentEmpId = _resolveEmployeeId();
-    final allRequests = (_leaveRequestsList?.data ?? const []).where((r) {
+
+    // 1) Only this employee's requests.
+    final employeeRequests = (_leaveRequestsList?.data ?? const []).where((r) {
       if (currentEmpId.isNotEmpty &&
           r.employeeId.isNotEmpty &&
           r.employeeId != currentEmpId) {
@@ -914,14 +939,33 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
       }
       return true;
     }).toList();
-    final filtered = allRequests.where((r) {
-      if (_requestsFilter == 'pending' && r.status.toLowerCase() != 'pending')
+
+    // 2) Date range filter.
+    final dateFiltered = employeeRequests.where((r) {
+      if (_requestsDateRange != null &&
+          !_overlapsRange(r.startDate, r.endDate, _requestsDateRange!)) {
         return false;
-      if (_requestsFilter == 'approved' && r.status.toLowerCase() != 'approved')
-        return false;
-      if (_requestsFilter == 'rejected' && r.status.toLowerCase() != 'rejected')
-        return false;
+      }
       return true;
+    }).toList();
+
+    // 3) Leave type filter. Options come from the requests themselves.
+    final typeOptions = _buildTypeOptions(employeeRequests, dateFiltered, isAr);
+    final activeTypeKey = typeOptions.any((o) => o.key == _requestsTypeKey)
+        ? _requestsTypeKey
+        : null;
+
+    // Status counts on the chips use this list, so they always reflect the
+    // selected dates and type.
+    final allRequests = dateFiltered.where((r) {
+      if (activeTypeKey != null && _requestTypeKey(r) != activeTypeKey) {
+        return false;
+      }
+      return true;
+    }).toList();
+    final filtered = allRequests.where((r) {
+      if (_requestsFilter == 'all') return true;
+      return r.status.toLowerCase() == _requestsFilter;
     }).toList();
 
     return RefreshIndicator(
@@ -935,6 +979,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
             child: Row(
               children: [
+                _buildFilterIconButton(isAr, typeOptions, activeTypeKey),
+                const SizedBox(width: 8),
                 _buildFilterChip(
                   label: isAr
                       ? 'الكل (${allRequests.length})'
@@ -979,9 +1025,14 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                 ? _buildEmptyState(
                     icon: Icons.history_rounded,
                     title: strings.noLeaveRequestsFound,
-                    subtitle: isAr
-                        ? 'لم يتم تقديم أي طلبات إجازة بهذه الحالة'
-                        : 'No leave requests recorded with this status.',
+                    subtitle:
+                        (_requestsDateRange != null || activeTypeKey != null)
+                        ? (isAr
+                              ? 'لا توجد طلبات إجازة مطابقة للتصفية المحددة'
+                              : 'No leave requests match the selected filters.')
+                        : (isAr
+                              ? 'لم يتم تقديم أي طلبات إجازة بهذه الحالة'
+                              : 'No leave requests recorded with this status.'),
                     isAr: isAr,
                   )
                 : ListView.builder(
@@ -1286,6 +1337,503 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
           ),
         ),
       ),
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // REQUESTS TYPE FILTER
+  // ─────────────────────────────────────────────────────────────────────────
+  String _requestTypeKey(dynamic r) {
+    final code = (r.leaveTypeCode ?? '').toString().trim();
+    if (code.isNotEmpty) return code;
+    final en = (r.leaveTypeNameEnglish ?? '').toString().trim().toLowerCase();
+    if (en.isNotEmpty) return en;
+    return (r.leaveTypeNameArabic ?? '').toString().trim();
+  }
+
+  List<_ReqTypeOption> _buildTypeOptions(
+    List employeeRequests,
+    List dateFiltered,
+    bool isAr,
+  ) {
+    final map = <String, _ReqTypeOption>{};
+    for (final r in employeeRequests) {
+      final key = _requestTypeKey(r);
+      if (key.isEmpty || map.containsKey(key)) continue;
+      final title = r.leaveTypeDisplayName(isAr).toString();
+      map[key] = _ReqTypeOption(
+        key: key,
+        title: title.isNotEmpty
+            ? title
+            : (isAr ? 'طلب إجازة' : 'Leave Request'),
+        profile: getLeaveVisualProfile(
+          nameAr: r.leaveTypeNameArabic,
+          nameEn: r.leaveTypeNameEnglish,
+          code: r.leaveTypeCode,
+        ),
+        count: dateFiltered.where((x) => _requestTypeKey(x) == key).length,
+      );
+    }
+    final list = map.values.toList()
+      ..sort((a, b) => a.title.compareTo(b.title));
+    return list;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // FILTER ICON + FILTERS SHEET (date range + leave type)
+  // ─────────────────────────────────────────────────────────────────────────
+  Widget _buildFilterIconButton(
+    bool isAr,
+    List<_ReqTypeOption> options,
+    String? activeTypeKey,
+  ) {
+    final activeCount =
+        (_requestsDateRange != null ? 1 : 0) + (activeTypeKey != null ? 1 : 0);
+    final isActive = activeCount > 0;
+
+    return GestureDetector(
+      onTap: () => _openFiltersSheet(isAr, options, activeTypeKey),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: BoxDecoration(
+              gradient: isActive ? EmporaTheme.buttonGradient : null,
+              color: isActive ? null : const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isActive
+                    ? const Color(0xFFD4AF37).withValues(alpha: 0.65)
+                    : const Color(0xFFE2E8F0),
+                width: isActive ? 1.1 : 1.0,
+              ),
+              boxShadow: isActive
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFF07152B).withValues(alpha: 0.25),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Icon(
+              Icons.tune_rounded,
+              size: 18,
+              color: isActive ? Colors.white : const Color(0xFF64748B),
+            ),
+          ),
+          if (isActive)
+            PositionedDirectional(
+              top: -5,
+              end: -5,
+              child: Container(
+                width: 17,
+                height: 17,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD4AF37),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 1.5),
+                ),
+                child: Text(
+                  '$activeCount',
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF07152B),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _openFiltersSheet(
+    bool isAr,
+    List<_ReqTypeOption> options,
+    String? activeTypeKey,
+  ) {
+    // Temporary selections: only committed when "Apply Filters" is tapped.
+    DateTimeRange? tempRange = _requestsDateRange;
+    String? tempType = activeTypeKey;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (sheetCtx, setSheet) {
+            TextStyle label(double size, FontWeight w, Color c) =>
+                EmporaTheme.font(
+                  isArabic: isAr,
+                  fontSize: size,
+                  fontWeight: w,
+                  color: c,
+                );
+
+            Widget sectionTitle(String text) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                text,
+                style: label(12, FontWeight.w800, const Color(0xFF64748B)),
+              ),
+            );
+
+            // Leave type pill
+            Widget typePill({
+              required String text,
+              required IconData icon,
+              required bool selected,
+              required VoidCallback onTap,
+            }) {
+              return GestureDetector(
+                onTap: onTap,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: selected ? EmporaTheme.buttonGradient : null,
+                    color: selected ? null : const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: selected
+                          ? const Color(0xFFD4AF37).withValues(alpha: 0.65)
+                          : const Color(0xFFE2E8F0),
+                      width: selected ? 1.1 : 1.0,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        icon,
+                        size: 15,
+                        color: selected
+                            ? const Color(0xFFD4AF37)
+                            : const Color(0xFF64748B),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        text,
+                        style: label(
+                          12,
+                          selected ? FontWeight.w800 : FontWeight.w600,
+                          selected ? Colors.white : const Color(0xFF475569),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+
+            final hasRange = tempRange != null;
+            final today = _dateOnly(DateTime.now());
+
+            return Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(sheetCtx).size.height * 0.85,
+              ),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+              ),
+              padding: EdgeInsets.fromLTRB(
+                18,
+                14,
+                18,
+                MediaQuery.of(sheetCtx).padding.bottom + 16,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Handle
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE2E8F0),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Header
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isAr ? 'تصفية الطلبات' : 'Filter Requests',
+                              style: EmporaTheme.font(
+                                isArabic: isAr,
+                                isHeading: true,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                color: const Color(0xFF0F172A),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              isAr
+                                  ? 'حدد الفترة ونوع الإجازة لتضييق النتائج'
+                                  : 'Narrow down by date range and leave type',
+                              style: label(
+                                11.5,
+                                FontWeight.w500,
+                                const Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 20,
+                          color: Color(0xFF64748B),
+                        ),
+                        onPressed: () => Navigator.of(sheetCtx).pop(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // ── Date range ──
+                          sectionTitle(isAr ? 'نطاق التاريخ' : 'Date Range'),
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              _openLiquidDateRangePicker(
+                                context: sheetCtx,
+                                isAr: isAr,
+                                allowPastDates: true,
+                                initialStart: tempRange?.start ?? today,
+                                initialEnd: tempRange?.end ?? today,
+                                onRangeSelected: (start, end) {
+                                  setSheet(() {
+                                    tempRange = DateTimeRange(
+                                      start: _dateOnly(start),
+                                      end: _dateOnly(end),
+                                    );
+                                  });
+                                },
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                gradient: hasRange
+                                    ? const LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Color(0xFFF0F7FF),
+                                          Color(0xFFE2EBF6),
+                                        ],
+                                      )
+                                    : null,
+                                color: hasRange ? null : Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: hasRange
+                                      ? const Color(0xFFBAE6FD)
+                                      : const Color(0xFFE2E8F0),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Color(0xFF07152B),
+                                          Color(0xFF0C2340),
+                                        ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Icon(
+                                      Icons.date_range_rounded,
+                                      color: Colors.white,
+                                      size: 19,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          hasRange
+                                              ? '${_formatDate(tempRange!.start.toIso8601String())} → ${_formatDate(tempRange!.end.toIso8601String())}'
+                                              : (isAr
+                                                    ? 'أي تاريخ'
+                                                    : 'Any date'),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: label(
+                                            13,
+                                            FontWeight.w800,
+                                            const Color(0xFF0F172A),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 1),
+                                        Text(
+                                          isAr
+                                              ? 'اضغط لاختيار الفترة'
+                                              : 'Tap to choose dates',
+                                          style: label(
+                                            11,
+                                            FontWeight.w500,
+                                            const Color(0xFF64748B),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (hasRange)
+                                    GestureDetector(
+                                      onTap: () =>
+                                          setSheet(() => tempRange = null),
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(4),
+                                        child: Icon(
+                                          Icons.close_rounded,
+                                          size: 18,
+                                          color: Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    const Icon(
+                                      Icons.chevron_right_rounded,
+                                      size: 20,
+                                      color: Color(0xFF94A3B8),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+
+                          // ── Leave type ──
+                          sectionTitle(isAr ? 'نوع الإجازة' : 'Leave Type'),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              typePill(
+                                text: isAr ? 'كل الأنواع' : 'All Types',
+                                icon: Icons.apps_rounded,
+                                selected: tempType == null,
+                                onTap: () => setSheet(() => tempType = null),
+                              ),
+                              for (final o in options)
+                                typePill(
+                                  text: o.title,
+                                  icon: o.profile.icon,
+                                  selected: tempType == o.key,
+                                  onTap: () => setSheet(() => tempType = o.key),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Actions
+                  Row(
+                    children: [
+                      GestureDetector(
+                        onTap: () => setSheet(() {
+                          tempRange = null;
+                          tempType = null;
+                        }),
+                        child: Container(
+                          height: 48,
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Text(
+                            isAr ? 'إعادة تعيين' : 'Reset',
+                            style: label(
+                              13.5,
+                              FontWeight.w800,
+                              const Color(0xFF475569),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: SizedBox(
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              setState(() {
+                                _requestsDateRange = tempRange;
+                                _requestsTypeKey = tempType;
+                              });
+                              Navigator.of(sheetCtx).pop();
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF0C2340),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              elevation: 2,
+                            ),
+                            child: Text(
+                              isAr ? 'تطبيق التصفية' : 'Apply Filters',
+                              style: label(14, FontWeight.w800, Colors.white),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -1954,6 +2502,7 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
     required DateTime initialStart,
     required DateTime initialEnd,
     required Function(DateTime start, DateTime end) onRangeSelected,
+    bool allowPastDates = false, // true for filtering existing requests
   }) {
     showModalBottomSheet(
       context: context,
@@ -2316,7 +2865,8 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
                           displayedMonth.month,
                           dayNumber,
                         );
-                        final isPast = cellDate.isBefore(today);
+                        final isPast =
+                            !allowPastDates && cellDate.isBefore(today);
 
                         final isStart =
                             cellDate.year == tempStart.year &&
@@ -5186,4 +5736,19 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
       },
     );
   }
+}
+
+/// One selectable leave type in the requests "Filter by type" sheet.
+class _ReqTypeOption {
+  final String key;
+  final String title;
+  final LeaveVisualProfile profile;
+  final int count;
+
+  const _ReqTypeOption({
+    required this.key,
+    required this.title,
+    required this.profile,
+    required this.count,
+  });
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -2494,476 +2495,348 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
             ),
           ),
 
-          // ── Hero Employee Executive Banner (Stunning Liquid Glass Aesthetic)
+          // ── Hero Employee Executive Card (100% Credit-Card ID Aesthetic)
           if (user != null || emp != null)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(30),
-                    border: Border.all(
-                      color: const Color(0xFFD4AF37).withValues(alpha: 0.45),
-                      width: 1.4,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF07152B).withValues(alpha: 0.38),
-                        blurRadius: 30,
-                        offset: const Offset(0, 14),
+                child: Builder(
+                  builder: (context) {
+                    final empIdText =
+                        (emp?.employeeNumber.isNotEmpty == true
+                                ? emp!.employeeNumber
+                                : (emp?.employeeCode ?? ''))
+                            .trim()
+                            .toUpperCase();
+                    final emailText =
+                        (user?.email.isNotEmpty == true
+                                ? user!.email
+                                : (emp?.email ?? ''))
+                            .trim();
+                    final roleLabelText = _accessControl
+                        .roleBadgeLabel(isAr)
+                        .toUpperCase();
+
+                    // Format employment type cleanly (e.g. "full_time" -> "Full-Time")
+                    String employmentTypeText = '';
+                    if (emp != null && emp.employmentType.trim().isNotEmpty) {
+                      if (isAr) {
+                        employmentTypeText = _loc(emp.employmentType, true);
+                      } else {
+                        final rawType = emp.employmentType.trim();
+                        final parts = rawType
+                            .replaceAll('_', '-')
+                            .split(RegExp(r'[-\s]+'))
+                            .where((p) => p.isNotEmpty)
+                            .map(
+                              (p) =>
+                                  '${p[0].toUpperCase()}${p.substring(1).toLowerCase()}',
+                            )
+                            .toList();
+                        employmentTypeText = parts.isNotEmpty
+                            ? parts.join('-')
+                            : rawType;
+                      }
+                    }
+
+                    // Format role subtitle across up to 2 lines: "Position •\nDepartment"
+                    final String subtitleText = roleSubtitleParts.length >= 2
+                        ? '${roleSubtitleParts[0]} •\n${roleSubtitleParts.sublist(1).join(' • ')}'
+                        : roleSubtitleParts.join(' • ');
+
+                    final TextStyle monoBase = isAr
+                        ? GoogleFonts.cairo()
+                        : GoogleFonts.jetBrainsMono();
+
+                    return Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: const Color(0xFFD4AF37)
+                              .withValues(alpha: 0.55),
+                          width: 1.3,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF040E1E)
+                                .withValues(alpha: 0.42),
+                            blurRadius: 24,
+                            offset: const Offset(0, 12),
+                          ),
+                          BoxShadow(
+                            color: const Color(0xFFD4AF37)
+                                .withValues(alpha: 0.14),
+                            blurRadius: 14,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
                       ),
-                      BoxShadow(
-                        color: const Color(0xFFD4AF37).withValues(alpha: 0.20),
-                        blurRadius: 20,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(30),
-                    child: Stack(
-                      children: [
-                        // Base Liquid Gradient in Deep Midnight Navy
-                        Positioned.fill(
-                          child: Container(
-                            decoration: const BoxDecoration(
-                              gradient: EmporaTheme.liquidHeroGradient,
-                            ),
-                          ),
-                        ),
-
-                        // Ambient Glow Orb 1 (Top-Right Liquid Gold)
-                        Positioned(
-                          top: -45,
-                          right: isAr ? null : -45,
-                          left: isAr ? -45 : null,
-                          child: Container(
-                            width: 190,
-                            height: 190,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  const Color(0xFFF9DC7A)
-                                      .withValues(alpha: 0.26),
-                                  Colors.transparent,
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        // Ambient Glow Orb 2 (Bottom-Left Sapphire Ocean)
-                        Positioned(
-                          bottom: -50,
-                          left: isAr ? null : -35,
-                          right: isAr ? -35 : null,
-                          child: Container(
-                            width: 170,
-                            height: 170,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  const Color(0xFF1A4980)
-                                      .withValues(alpha: 0.35),
-                                  Colors.transparent,
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        // Glass Sheen Diagonal Overlay
-                        Positioned.fill(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  Colors.white.withValues(alpha: 0.18),
-                                  Colors.transparent,
-                                  Colors.white.withValues(alpha: 0.05),
-                                ],
-                                stops: const [0.0, 0.45, 1.0],
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        // Card Content
-                        Padding(
-                          padding: const EdgeInsets.all(22),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // Avatar with glowing halo ring & active badge
-                                  _EmployeeAvatar(
-                                    photoUrl: emp?.photo ?? '',
-                                    initial: avatarInitial,
-                                    size: 76,
-                                    showActiveBadge: true,
-                                    isArabic: isAr,
-                                  ),
-                                  const SizedBox(width: 16),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(22.7),
+                        child: CustomPaint(
+                          painter: _DashboardHeroCardPainter(isArabic: isAr),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // ── TOP ROW: Circular Logo + Verified Badge + Name (Left) | Role Label (Right)
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Stack(
+                                      clipBehavior: Clip.none,
                                       children: [
-                                        // --- Name row (single line, ellipsis on overflow) ---
-                                        if (displayName.isNotEmpty)
-                                          Text(
-                                            displayName,
-                                            maxLines: 1,
-                                            softWrap: false,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: EmporaTheme.font(
-                                              isArabic: isAr,
-                                              isHeading: true,
-                                              fontSize: 20.5,
-                                              fontWeight: FontWeight.w900,
-                                              color: Colors.white,
-                                              letterSpacing: isAr ? 0.0 : 0.3,
-                                              height: 1.15,
+                                        Container(
+                                          width: 52,
+                                          height: 52,
+                                          padding: const EdgeInsets.all(5),
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: Colors.white,
+                                            border: Border.all(
+                                              color: const Color(0xFFE5C77E),
+                                              width: 1.5,
                                             ),
-                                          ),
-                                        // --- Status & Role badges (wrap to next line on narrow screens) ---
-                                        const SizedBox(height: 6),
-                                        Wrap(
-                                          spacing: 6,
-                                          runSpacing: 4,
-                                          children: [
-                                            if (statusBadge.isNotEmpty)
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 10,
-                                                      vertical: 4,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  borderRadius:
-                                                      BorderRadius.circular(20),
-                                                  color: Colors.black
-                                                      .withValues(alpha: 0.22),
-                                                  border: Border.all(
-                                                    color: const Color(
-                                                      0xFF10B981,
-                                                    ).withValues(alpha: 0.5),
-                                                    width: 1.1,
-                                                  ),
-                                                  boxShadow: [
-                                                    BoxShadow(
-                                                      color: const Color(
-                                                        0xFF10B981,
-                                                      ).withValues(alpha: 0.25),
-                                                      blurRadius: 8,
-                                                    ),
-                                                  ],
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withValues(
+                                                  alpha: 0.28,
                                                 ),
-                                                child: Row(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    if (_loadingDetailedEmployee) ...[
-                                                      const SizedBox(
-                                                        width: 8,
-                                                        height: 8,
-                                                        child: CircularProgressIndicator(
-                                                          strokeWidth: 1.5,
-                                                          valueColor:
-                                                              AlwaysStoppedAnimation<
-                                                                Color
-                                                              >(Colors.white),
-                                                        ),
-                                                      ),
-                                                      const SizedBox(width: 5),
-                                                    ] else ...[
-                                                      Container(
-                                                        width: 6,
-                                                        height: 6,
-                                                        decoration:
-                                                            const BoxDecoration(
-                                                              shape: BoxShape
-                                                                  .circle,
-                                                              color: Color(
-                                                                0xFF10B981,
-                                                              ),
-                                                            ),
-                                                      ),
-                                                      const SizedBox(width: 5),
-                                                    ],
-                                                    Text(
-                                                      statusBadge.toUpperCase(),
-                                                      style: EmporaTheme.font(
-                                                        isArabic: isAr,
-                                                        isHeading: true,
-                                                        fontSize: 10,
-                                                        fontWeight:
-                                                            FontWeight.w900,
-                                                        letterSpacing: isAr
-                                                            ? 0.0
-                                                            : 0.8,
-                                                        color: const Color(
-                                                          0xFFE6FFFA,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 9,
-                                                    vertical: 4,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(20),
-                                                gradient: _accessControl.isAdmin
-                                                    ? const LinearGradient(
-                                                        colors: [
-                                                          Color(0xFFD4AF37),
-                                                          Color(0xFFF9DC7A),
-                                                        ],
-                                                      )
-                                                    : const LinearGradient(
-                                                        colors: [
-                                                          Color(0xFF0284C7),
-                                                          Color(0xFF06B6D4),
-                                                        ],
-                                                      ),
-                                                boxShadow: [
-                                                  BoxShadow(
-                                                    color:
-                                                        (_accessControl.isAdmin
-                                                                ? const Color(
-                                                                    0xFFD4AF37,
-                                                                  )
-                                                                : const Color(
-                                                                    0xFF0284C7,
-                                                                  ))
-                                                            .withValues(
-                                                              alpha: 0.35,
-                                                            ),
-                                                    blurRadius: 8,
-                                                  ),
-                                                ],
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(
-                                                    _accessControl.isAdmin
-                                                        ? Icons.shield_rounded
-                                                        : Icons
-                                                              .verified_rounded,
-                                                    size: 11,
-                                                    color:
-                                                        _accessControl.isAdmin
-                                                        ? const Color(
-                                                            0xFF07152B,
-                                                          )
-                                                        : Colors.white,
-                                                  ),
-                                                  const SizedBox(width: 4),
-                                                  Text(
-                                                    _accessControl
-                                                        .roleBadgeLabel(isAr),
-                                                    style: EmporaTheme.font(
-                                                      isArabic: isAr,
-                                                      fontSize: 9.5,
-                                                      fontWeight:
-                                                          FontWeight.w900,
-                                                      color:
-                                                          _accessControl.isAdmin
-                                                          ? const Color(
-                                                              0xFF07152B,
-                                                            )
-                                                          : Colors.white,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        if (roleSubtitleParts.isNotEmpty) ...[
-                                          const SizedBox(height: 8),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 11,
-                                              vertical: 5.5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                              color: Colors.white.withValues(
-                                                alpha: 0.14,
-                                              ),
-                                              border: Border.all(
-                                                color: const Color(0xFFD4AF37)
-                                                    .withValues(alpha: 0.42),
-                                                width: 0.9,
-                                              ),
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.center,
-                                              children: [
-                                                const Icon(
-                                                  Icons.business_center_rounded,
-                                                  size: 13.5,
-                                                  color: Color(0xFFF9DC7A),
-                                                ),
-                                                const SizedBox(width: 6),
-                                                Flexible(
-                                                  child: Text(
-                                                    roleSubtitleParts.join(
-                                                      ' • ',
-                                                    ),
-                                                    maxLines: 2,
-                                                    overflow:
-                                                        TextOverflow.visible,
-                                                    softWrap: true,
-                                                    style: EmporaTheme.font(
-                                                      isArabic: isAr,
-                                                      fontSize: 12.5,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: Colors.white,
-                                                      height: 1.25,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                        if ((user?.email ?? emp?.email ?? '')
-                                            .isNotEmpty) ...[
-                                          const SizedBox(height: 8),
-                                          Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(
-                                                Icons.alternate_email_rounded,
-                                                size: 13,
-                                                color: Colors.white.withValues(
-                                                  alpha: 0.78,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                              Flexible(
-                                                child: Text(
-                                                  user?.email.isNotEmpty == true
-                                                      ? user!.email
-                                                      : emp!.email,
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.visible,
-                                                  softWrap: true,
-                                                  style: EmporaTheme.font(
-                                                    isArabic: false,
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w500,
-                                                    color: Colors.white
-                                                        .withValues(
-                                                          alpha: 0.88,
-                                                        ),
-                                                  ),
-                                                ),
+                                                blurRadius: 10,
+                                                offset: const Offset(0, 4),
                                               ),
                                             ],
                                           ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (emp != null) ...[
-                                Container(
-                                  margin: const EdgeInsets.symmetric(
-                                    vertical: 16,
-                                  ),
-                                  height: 1,
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: [
-                                        Colors.white.withValues(alpha: 0.0),
-                                        Colors.white.withValues(alpha: 0.35),
-                                        Colors.white.withValues(alpha: 0.0),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: [
-                                    if (emp.employeeNumber.isNotEmpty)
-                                      _MetricPill(
-                                        icon: Icons.badge_outlined,
-                                        label: strings.idLabel,
-                                        value: emp.employeeNumber,
-                                        isArabic: isAr,
-                                      ),
-                                    if (emp.employeeCode.isNotEmpty)
-                                      _MetricPill(
-                                        icon: Icons.qr_code_2_rounded,
-                                        label: strings.codeLabel,
-                                        value: emp.employeeCode,
-                                        isArabic: isAr,
-                                      ),
-                                    if (emp.employmentType.isNotEmpty)
-                                      _MetricPill(
-                                        icon: Icons.work_outline_rounded,
-                                        label: strings.typeLabel,
-                                        value: _loc(emp.employmentType, isAr),
-                                        isArabic: isAr,
-                                      ),
-                                    // Salary details commented out as requested
-                                    // if (emp.basicSalary != null)
-                                    //   _MetricPill(
-                                    //     icon: Icons.payments_outlined,
-                                    //     label: strings.salaryLabel,
-                                    //     value:
-                                    //         '${emp.basicSalary} ${isAr ? "ر.س" : (emp.currency.isNotEmpty ? emp.currency : "SAR")}'
-                                    //             .trim(),
-                                    //     isArabic: isAr,
-                                    //   ),
-                                    if (emp.profileCompleteness != null ||
-                                        _profileCompleteness != null)
-                                      GestureDetector(
-                                        onTap: () =>
-                                            _showProfileCompletenessSheet(
-                                              isAr,
-                                              strings,
+                                          child: ClipOval(
+                                            child:
+                                                (company?.logo.isNotEmpty ==
+                                                        true &&
+                                                    company!.logo.startsWith(
+                                                      'http',
+                                                    ))
+                                                ? Image.network(
+                                                    company.logo,
+                                                    fit: BoxFit.contain,
+                                                    errorBuilder:
+                                                        (
+                                                          _,
+                                                          __,
+                                                          ___,
+                                                        ) => Image.asset(
+                                                          'assets/images/trackingmaps_logo.png',
+                                                          fit: BoxFit.contain,
+                                                        ),
+                                                  )
+                                                : Image.asset(
+                                                    'assets/images/trackingmaps_logo.png',
+                                                    fit: BoxFit.contain,
+                                                  ),
+                                          ),
+                                        ),
+                                        Positioned(
+                                          bottom: -1,
+                                          right: isAr ? null : -1,
+                                          left: isAr ? -1 : null,
+                                          child: Container(
+                                            width: 18,
+                                            height: 18,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: Colors.white,
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.30),
+                                                  blurRadius: 4,
+                                                  offset: const Offset(0, 1),
+                                                ),
+                                              ],
                                             ),
-                                        child: _MetricPill(
-                                          icon: Icons.speed_rounded,
-                                          label: strings.profileLabel,
-                                          value:
-                                              '${_profileCompleteness?.profileCompleteness ?? emp.profileCompleteness ?? 100}%',
-                                          isArabic: isAr,
+                                            child: const Center(
+                                              child: Icon(
+                                                Icons.verified_rounded,
+                                                size: 16.5,
+                                                color: Color(0xFF10B981),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      child: Text(
+                                        displayName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: monoBase.copyWith(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.white,
+                                          letterSpacing: isAr ? 0.0 : 1.4,
+                                          height: 1.15,
                                         ),
                                       ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      roleLabelText,
+                                      style: EmporaTheme.font(
+                                        isArabic: isAr,
+                                        isHeading: true,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: isAr ? 0.0 : 2.4,
+                                        color: const Color(0xFFE0C47E),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 18),
+
+                                // ── MIDDLE ROW: Gold EMV Chip + ID / EMP-60 + Contactless NFC Waves
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    const SizedBox(
+                                      width: 50,
+                                      height: 37,
+                                      child: CustomPaint(
+                                        painter: _EmvSmartChipPainter(),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          isAr ? 'الرقم' : 'ID',
+                                          style: EmporaTheme.font(
+                                            isArabic: isAr,
+                                            isHeading: true,
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: isAr ? 0.0 : 1.8,
+                                            color: const Color(0xFF8DA2BE),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          empIdText.isNotEmpty
+                                              ? empIdText
+                                              : '—',
+                                          style: monoBase.copyWith(
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.w600,
+                                            letterSpacing: isAr ? 0.5 : 2.8,
+                                            color: const Color(0xFFF3E7C3),
+                                            height: 1.1,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 10),
+                                      child: Transform.flip(
+                                        flipX: isAr,
+                                        child: const SizedBox(
+                                          width: 18,
+                                          height: 22,
+                                          child: CustomPaint(
+                                            painter: _ContactlessWavesPainter(),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 22),
+
+                                // ── BOTTOM ROW: Position • Dept + Email (Left) | TYPE + Full-Time (Right)
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (subtitleText.isNotEmpty)
+                                            Text(
+                                              subtitleText,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: monoBase.copyWith(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w500,
+                                                color: const Color(0xFFF1F5F9),
+                                                height: 1.35,
+                                              ),
+                                            ),
+                                          if (emailText.isNotEmpty) ...[
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              emailText,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: GoogleFonts.jetBrainsMono(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w400,
+                                                color: const Color(0xFF96A9C2),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                    if (employmentTypeText.isNotEmpty) ...[
+                                      const SizedBox(width: 12),
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            isAr ? 'النوع' : 'TYPE',
+                                            style: EmporaTheme.font(
+                                              isArabic: isAr,
+                                              isHeading: true,
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: isAr ? 0.0 : 1.8,
+                                              color: const Color(0xFF8DA2BE),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            employmentTypeText,
+                                            style: monoBase.copyWith(
+                                              fontSize: 14.5,
+                                              fontWeight: FontWeight.w600,
+                                              letterSpacing: isAr ? 0.0 : 0.4,
+                                              color: const Color(0xFFF8FAFC),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ],
-                            ],
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ),
@@ -19816,4 +19689,173 @@ class _MetricPill extends StatelessWidget {
       ),
     );
   }
+}
+
+// ─── DASHBOARD EXECUTIVE ID HERO CARD PAINTERS ────────────────────────────────
+
+class _DashboardHeroCardPainter extends CustomPainter {
+  final bool isArabic;
+
+  const _DashboardHeroCardPainter({this.isArabic = false});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+
+    // 1. Conic brushed-steel midnight navy sheen matching executive ID card
+    final conicCenter = Alignment(isArabic ? -0.06 : 0.06, 0.08);
+    final sweepPaint = Paint()
+      ..shader = SweepGradient(
+        center: conicCenter,
+        startAngle: 0.0,
+        endAngle: math.pi * 2,
+        colors: const [
+          Color(0xFF061731),
+          Color(0xFF0A2244),
+          Color(0xFF153E73),
+          Color(0xFF081B38),
+          Color(0xFF051329),
+          Color(0xFF133A6D),
+          Color(0xFF092041),
+          Color(0xFF061731),
+        ],
+        stops: const [0.0, 0.10, 0.19, 0.30, 0.52, 0.68, 0.84, 1.0],
+      ).createShader(rect);
+    canvas.drawRect(rect, sweepPaint);
+
+    // 2. Subtle top-left / bottom-right depth vignette
+    final vignettePaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFF040F22).withValues(alpha: 0.32),
+          Colors.transparent,
+          const Color(0xFF030B1A).withValues(alpha: 0.38),
+        ],
+        stops: const [0.0, 0.5, 1.0],
+      ).createShader(rect);
+    canvas.drawRect(rect, vignettePaint);
+
+    // 3. Subtle concentric geometric arcs on the trailing edge
+    final arcPaint = Paint()
+      ..color = const Color(0xFF3E71B0).withValues(alpha: 0.16)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    final arcCenter = Offset(
+      isArabic ? -size.width * 0.05 : size.width * 1.05,
+      size.height * 0.28,
+    );
+    for (final radius in [
+      size.width * 0.26,
+      size.width * 0.33,
+      size.width * 0.40,
+    ]) {
+      canvas.drawCircle(arcCenter, radius, arcPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashboardHeroCardPainter oldDelegate) =>
+      oldDelegate.isArabic != isArabic;
+}
+
+class _EmvSmartChipPainter extends CustomPainter {
+  const _EmvSmartChipPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(7),
+    );
+
+    // Brushed metallic gold body
+    final fillPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Color(0xFFECD698),
+          Color(0xFFC8A550),
+          Color(0xFFE3C87D),
+          Color(0xFFB7923E),
+        ],
+        stops: [0.0, 0.38, 0.72, 1.0],
+      ).createShader(Offset.zero & size);
+    canvas.drawRRect(rrect, fillPaint);
+
+    // Outer metallic rim
+    final borderPaint = Paint()
+      ..color = const Color(0xFF8C6B24)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+    canvas.drawRRect(rrect, borderPaint);
+
+    // EMV contact pad etched lines
+    final linePaint = Paint()
+      ..color = const Color(0xFF7B5D1E).withValues(alpha: 0.85)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9;
+
+    final w = size.width;
+    final h = size.height;
+    final cx1 = w * 0.34;
+    final cx2 = w * 0.66;
+    final cy1 = h * 0.28;
+    final cy2 = h * 0.72;
+
+    // Central contact island
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(cx1, cy1, cx2, cy2),
+        const Radius.circular(3),
+      ),
+      linePaint,
+    );
+
+    // Left & right horizontal contact traces
+    canvas.drawLine(Offset(0, h * 0.33), Offset(cx1, h * 0.33), linePaint);
+    canvas.drawLine(Offset(0, h * 0.67), Offset(cx1, h * 0.67), linePaint);
+    canvas.drawLine(Offset(cx2, h * 0.33), Offset(w, h * 0.33), linePaint);
+    canvas.drawLine(Offset(cx2, h * 0.67), Offset(w, h * 0.67), linePaint);
+
+    // Top & bottom vertical contact traces
+    canvas.drawLine(Offset(w * 0.5, 0), Offset(w * 0.5, cy1), linePaint);
+    canvas.drawLine(Offset(w * 0.5, cy2), Offset(w * 0.5, h), linePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _ContactlessWavesPainter extends CustomPainter {
+  const _ContactlessWavesPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFFD6BA73)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7
+      ..strokeCap = StrokeCap.round;
+
+    final center = Offset(0, size.height * 0.5);
+    const startAngle = -math.pi * 0.30;
+    const sweepAngle = math.pi * 0.60;
+
+    for (final r in [5.5, 10.0, 14.5]) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: r),
+        startAngle,
+        sweepAngle,
+        false,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

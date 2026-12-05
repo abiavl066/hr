@@ -2046,6 +2046,7 @@ class AttendanceRecord {
   final num earlyLeaveMinutes;
   final num breakMinutes;
   final num workedHours;
+  final String workedHoursInText;
   final num overtimeHours;
   final bool isDelay;
   final num numberOfHoursOfDelay;
@@ -2088,6 +2089,7 @@ class AttendanceRecord {
     this.earlyLeaveMinutes = 0,
     this.breakMinutes = 0,
     this.workedHours = 0,
+    this.workedHoursInText = '',
     this.overtimeHours = 0,
     this.isDelay = false,
     this.numberOfHoursOfDelay = 0,
@@ -2137,6 +2139,7 @@ class AttendanceRecord {
     num? earlyLeaveMinutes,
     num? breakMinutes,
     num? workedHours,
+    String? workedHoursInText,
     num? overtimeHours,
     bool? isDelay,
     num? numberOfHoursOfDelay,
@@ -2182,6 +2185,7 @@ class AttendanceRecord {
       earlyLeaveMinutes: earlyLeaveMinutes ?? this.earlyLeaveMinutes,
       breakMinutes: breakMinutes ?? this.breakMinutes,
       workedHours: workedHours ?? this.workedHours,
+      workedHoursInText:workedHoursInText ?? this.workedHoursInText,
       overtimeHours: overtimeHours ?? this.overtimeHours,
       isDelay: isDelay ?? this.isDelay,
       numberOfHoursOfDelay: numberOfHoursOfDelay ?? this.numberOfHoursOfDelay,
@@ -2353,6 +2357,7 @@ class AttendanceRecord {
       earlyLeaveMinutes: parseNum(json['earlyLeaveMinutes']),
       breakMinutes: parseNum(json['breakMinutes']),
       workedHours: parseNum(json['workedHours']),
+      workedHoursInText: (json['workedHoursInText'] ?? '').toString().trim(),
       overtimeHours: parseNum(json['overtimeHours']),
       isDelay: isDelayVal,
       numberOfHoursOfDelay: delayHours > 0
@@ -2396,7 +2401,7 @@ class AttendanceListResponse {
   });
 
   factory AttendanceListResponse.fromJson(Map<String, dynamic> json) {
-    final list = <AttendanceRecord>[];
+    final list = <AttendanceRecord>[]; 
     if (json['data'] is List) {
       for (final item in json['data']) {
         if (item is Map<String, dynamic>) {

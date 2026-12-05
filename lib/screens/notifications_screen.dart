@@ -22,7 +22,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   bool _loading = true;
   bool _loadingMore = false;
-  String _activeFilter = 'all'; // 'all', 'unread', 'read'
+  String _activeFilter = 'all'; // 'all', 'mine', 'unread', 'read'
   int _currentPage = 1;
 
   NotificationsListResponse? _notificationsResponse;
@@ -55,6 +55,112 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   String _resolveUserId() {
     return widget.session.user?.id ?? '';
+  }
+
+  String _readDynamicString(dynamic target, String Function(dynamic d) getter) {
+    if (target == null) return '';
+    try {
+      final value = getter(target);
+      return value?.toString().trim() ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Set<String> _resolveCurrentUserIds() {
+    final ids = <String>{};
+    final baseId = _resolveUserId().trim().toLowerCase();
+    if (baseId.isNotEmpty) ids.add(baseId);
+
+    final user = widget.session.user;
+    if (user != null) {
+      for (final candidate in [
+        _readDynamicString(user, (u) => u.employeeId),
+        _readDynamicString(user, (u) => u.empId),
+        _readDynamicString(user, (u) => u.employee?.id),
+      ]) {
+        final normalized = candidate.toLowerCase();
+        if (normalized.isNotEmpty) ids.add(normalized);
+      }
+    }
+    return ids;
+  }
+
+  Set<String> _resolveCurrentUserNamesAndEmails() {
+    final terms = <String>{};
+    final user = widget.session.user;
+    if (user == null) return terms;
+
+    final firstName = _readDynamicString(user, (u) => u.firstName);
+    final lastName = _readDynamicString(user, (u) => u.lastName);
+    final combinedName = '$firstName $lastName'.trim();
+
+    for (final candidate in [
+      _readDynamicString(user, (u) => u.name),
+      _readDynamicString(user, (u) => u.fullName),
+      combinedName,
+      _readDynamicString(user, (u) => u.username),
+      _readDynamicString(user, (u) => u.email),
+    ]) {
+      final normalized = candidate.toLowerCase();
+      if (normalized.length >= 3) terms.add(normalized);
+    }
+    return terms;
+  }
+
+  bool _isMyNotification(NotificationItem item) {
+    final myIds = _resolveCurrentUserIds();
+    if (myIds.isNotEmpty) {
+      for (final targetId in [
+        _readDynamicString(item, (n) => n.userId),
+        _readDynamicString(item, (n) => n.recipientId),
+        _readDynamicString(item, (n) => n.targetUserId),
+        _readDynamicString(item, (n) => n.employeeId),
+        _readDynamicString(item, (n) => n.empId),
+        _readDynamicString(item, (n) => n.toUserId),
+        _readDynamicString(item, (n) => n.assignedTo),
+      ]) {
+        final normalized = targetId.toLowerCase();
+        if (normalized.isNotEmpty && myIds.contains(normalized)) {
+          return true;
+        }
+      }
+    }
+
+    final myTerms = _resolveCurrentUserNamesAndEmails();
+    if (myTerms.isNotEmpty) {
+      final empName = item.employeeName.trim().toLowerCase();
+      if (empName.isNotEmpty) {
+        for (final term in myTerms) {
+          if (empName == term ||
+              empName.contains(term) ||
+              term.contains(empName)) {
+            return true;
+          }
+        }
+      }
+
+      final titleEn = item.localizedTitle(false).toLowerCase();
+      final titleAr = item.localizedTitle(true).toLowerCase();
+      final msgEn = item.localizedMessage(false).toLowerCase();
+      final msgAr = item.localizedMessage(true).toLowerCase();
+
+      for (final term in myTerms) {
+        if (titleEn.contains(term) ||
+            titleAr.contains(term) ||
+            msgEn.contains(term) ||
+            msgAr.contains(term)) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  List<NotificationItem> get _visibleNotifications {
+    if (_activeFilter != 'mine') return _notifications;
+    return _notifications.where(_isMyNotification).toList();
   }
 
   Future<void> _loadNotifications({int page = 1, bool reset = false}) async {
@@ -102,6 +208,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _notifications.addAll(res.data);
       }
     });
+
+    if (_activeFilter == 'mine' &&
+        _visibleNotifications.length < 15 &&
+        res.pagination.hasNextPage) {
+      await _loadNotifications(page: page + 1, reset: false);
+    }
   }
 
   Future<void> _markSingleAsRead(NotificationItem item) async {
@@ -422,6 +534,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         final isAr = lang == AppLanguage.ar;
         final counts =
             _notificationsResponse?.counts ?? const NotificationCounts();
+        final visibleNotifications = _visibleNotifications;
+        final myCount = _notifications.where(_isMyNotification).length;
 
         return Directionality(
           textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
@@ -639,6 +753,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     child: Container(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Search Box
                           Container(
@@ -702,40 +817,54 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           const SizedBox(height: 10),
 
                           // Filter Pills
-                          Row(
-                            children: [
-                              _buildFilterPill(
-                                label: isAr ? 'الكل' : 'All',
-                                count: counts.total,
-                                isActive: _activeFilter == 'all',
-                                onTap: () {
-                                  setState(() => _activeFilter = 'all');
-                                  _loadNotifications(page: 1, reset: true);
-                                },
-                              ),
-                              const SizedBox(width: 8),
-                              _buildFilterPill(
-                                label: isAr ? 'غير مقروءة' : 'Unread',
-                                count: counts.unread,
-                                isActive: _activeFilter == 'unread',
-                                badgeColor: const Color(0xFFEF4444),
-                                onTap: () {
-                                  setState(() => _activeFilter = 'unread');
-                                  _loadNotifications(page: 1, reset: true);
-                                },
-                              ),
-                              const SizedBox(width: 8),
-                              _buildFilterPill(
-                                label: isAr ? 'مقروءة' : 'Read',
-                                count: counts.read,
-                                isActive: _activeFilter == 'read',
-                                badgeColor: const Color(0xFF10B981),
-                                onTap: () {
-                                  setState(() => _activeFilter = 'read');
-                                  _loadNotifications(page: 1, reset: true);
-                                },
-                              ),
-                            ],
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _buildFilterPill(
+                                  label: isAr ? 'الكل' : 'All',
+                                  count: counts.total,
+                                  isActive: _activeFilter == 'all',
+                                  onTap: () {
+                                    setState(() => _activeFilter = 'all');
+                                    _loadNotifications(page: 1, reset: true);
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                                _buildFilterPill(
+                                  label: isAr ? 'إشعاراتي' : 'My Notifications',
+                                  count: myCount,
+                                  isActive: _activeFilter == 'mine',
+                                  badgeColor: const Color(0xFF6366F1),
+                                  onTap: () {
+                                    setState(() => _activeFilter = 'mine');
+                                    _loadNotifications(page: 1, reset: true);
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                                _buildFilterPill(
+                                  label: isAr ? 'غير مقروءة' : 'Unread',
+                                  count: counts.unread,
+                                  isActive: _activeFilter == 'unread',
+                                  badgeColor: const Color(0xFFEF4444),
+                                  onTap: () {
+                                    setState(() => _activeFilter = 'unread');
+                                    _loadNotifications(page: 1, reset: true);
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                                _buildFilterPill(
+                                  label: isAr ? 'مقروءة' : 'Read',
+                                  count: counts.read,
+                                  isActive: _activeFilter == 'read',
+                                  badgeColor: const Color(0xFF10B981),
+                                  onTap: () {
+                                    setState(() => _activeFilter = 'read');
+                                    _loadNotifications(page: 1, reset: true);
+                                  },
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -751,7 +880,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ),
                       ),
                     )
-                  else if (_notifications.isEmpty)
+                  else if (visibleNotifications.isEmpty)
                     SliverFillRemaining(
                       child: Center(
                         child: Column(
@@ -771,9 +900,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             ),
                             const SizedBox(height: 14),
                             Text(
-                              isAr
-                                  ? 'لا توجد إشعارات حالياً'
-                                  : 'No notifications found',
+                              _activeFilter == 'mine'
+                                  ? (isAr
+                                        ? 'لا توجد إشعارات خاصة بك حالياً'
+                                        : 'No notifications related to you')
+                                  : (isAr
+                                        ? 'لا توجد إشعارات حالياً'
+                                        : 'No notifications found'),
                               style: EmporaTheme.font(
                                 isArabic: isAr,
                                 fontSize: 15,
@@ -802,7 +935,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       sliver: SliverList(
                         delegate: SliverChildBuilderDelegate(
                           (listCtx, index) {
-                            if (index == _notifications.length) {
+                            if (index == visibleNotifications.length) {
                               return _loadingMore
                                   ? const Center(
                                       child: Padding(
@@ -816,7 +949,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                   : const SizedBox.shrink();
                             }
 
-                            final item = _notifications[index];
+                            final item = visibleNotifications[index];
                             final visual = _getNotificationVisual(item);
 
                             return Container(
@@ -1046,7 +1179,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             );
                           },
                           childCount:
-                              _notifications.length +
+                              visibleNotifications.length +
                               (_notificationsResponse?.pagination.hasNextPage ??
                                       false
                                   ? 1
