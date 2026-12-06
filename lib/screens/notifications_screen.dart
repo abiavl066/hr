@@ -27,6 +27,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   NotificationsListResponse? _notificationsResponse;
   final List<NotificationItem> _notifications = [];
+  int? _myNotificationsCount;
 
   @override
   void initState() {
@@ -163,6 +164,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return _notifications.where(_isMyNotification).toList();
   }
 
+  void _recalculateMyCountFromLoaded() {
+    final mineIds = _notifications
+        .where(_isMyNotification)
+        .map((n) => n.id)
+        .toSet();
+    if (_activeFilter == 'all' || _activeFilter == 'mine') {
+      final hasMore = _notificationsResponse?.pagination.hasNextPage ?? false;
+      final currentMine = mineIds.length;
+      if (!hasMore) {
+        _myNotificationsCount = currentMine;
+      } else if (_myNotificationsCount == null ||
+          currentMine > _myNotificationsCount!) {
+        _myNotificationsCount = currentMine;
+      }
+    }
+  }
+
   Future<void> _loadNotifications({int page = 1, bool reset = false}) async {
     final token = widget.session.tokens?.accessToken ?? '';
     if (token.isEmpty) {
@@ -202,11 +220,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       _currentPage = page;
 
       if (reset) {
-        _notifications.clear();
-        _notifications.addAll(res.data);
+        _notifications
+          ..clear()
+          ..addAll(res.data);
       } else {
-        _notifications.addAll(res.data);
+        final existingIds = _notifications.map((n) => n.id).toSet();
+        for (final item in res.data) {
+          if (!existingIds.contains(item.id)) {
+            _notifications.add(item);
+            existingIds.add(item.id);
+          }
+        }
       }
+      _recalculateMyCountFromLoaded();
     });
 
     if (_activeFilter == 'mine' &&
@@ -224,11 +250,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     // Optimistically update locally
     setState(() {
       final index = _notifications.indexWhere((n) => n.id == item.id);
-      if (index != -1) {
+      if (index != -1 && !_notifications[index].isRead) {
         _notifications[index] = item.copyWith(
           isRead: true,
           readAt: DateTime.now().toIso8601String(),
         );
+        if (_notificationsResponse != null) {
+          final prev = _notificationsResponse!.counts;
+          _notificationsResponse = NotificationsListResponse(
+            success: _notificationsResponse!.success,
+            message: _notificationsResponse!.message,
+            counts: NotificationCounts(
+              total: prev.total,
+              unread: prev.unread > 0 ? prev.unread - 1 : 0,
+              read: prev.read + 1,
+            ),
+            pagination: _notificationsResponse!.pagination,
+            data: List<NotificationItem>.from(_notifications),
+            raw: _notificationsResponse!.raw,
+          );
+        }
       }
     });
 
@@ -535,7 +576,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         final counts =
             _notificationsResponse?.counts ?? const NotificationCounts();
         final visibleNotifications = _visibleNotifications;
-        final myCount = _notifications.where(_isMyNotification).length;
+        final myCount =
+            _myNotificationsCount ??
+            _notifications.where(_isMyNotification).length;
 
         return Directionality(
           textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
