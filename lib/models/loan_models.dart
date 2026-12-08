@@ -138,21 +138,31 @@ class LoanFieldConfig {
 class LoanScreenConfig {
   final String screenName;
   final Map<String, LoanFieldConfig> fields;
+  final List<LoanFieldConfig> orderedFields;
 
-  const LoanScreenConfig({required this.screenName, required this.fields});
+  const LoanScreenConfig({
+    required this.screenName,
+    required this.fields,
+    this.orderedFields = const [],
+  });
 
   factory LoanScreenConfig.fromJson(Map<String, dynamic> j) {
     final map = <String, LoanFieldConfig>{};
+    final ordered = <LoanFieldConfig>[];
     final rawFields = j['fields'];
     if (rawFields is List) {
       for (final item in rawFields.whereType()) {
         final cfg = LoanFieldConfig.fromJson(Map<String, dynamic>.from(item));
-        if (cfg.key.isNotEmpty) map[cfg.key] = cfg;
+        if (cfg.key.isNotEmpty) {
+          map[cfg.key] = cfg;
+          ordered.add(cfg);
+        }
       }
     }
     return LoanScreenConfig(
       screenName: (j['screenName'] ?? '').toString(),
       fields: map,
+      orderedFields: ordered,
     );
   }
 
@@ -165,7 +175,72 @@ class LoanScreenConfig {
   LoanFieldConfig? field(String key) => fields[key];
 }
 
+class LoanRequestEmployee {
+  final String employeeId;
+  final String employeeNumber;
+  final String employeeCode;
+  final String fullNameEnglish;
+  final String fullNameArabic;
+  final String branchId;
+  final String departmentNameEnglish;
+  final String departmentNameArabic;
+  final String bankName;
+  final String accountNumber;
+  final String iban;
+  final String currency;
+
+  const LoanRequestEmployee({
+    this.employeeId = '',
+    this.employeeNumber = '',
+    this.employeeCode = '',
+    this.fullNameEnglish = '',
+    this.fullNameArabic = '',
+    this.branchId = '',
+    this.departmentNameEnglish = '',
+    this.departmentNameArabic = '',
+    this.bankName = '',
+    this.accountNumber = '',
+    this.iban = '',
+    this.currency = 'SAR',
+  });
+
+  factory LoanRequestEmployee.fromJson(Map<String, dynamic> j) {
+    final dept = _toMap(j['department']);
+    return LoanRequestEmployee(
+      employeeId: (j['employeeId'] ?? j['_id'] ?? j['id'] ?? '').toString(),
+      employeeNumber: (j['employeeNumber'] ?? '').toString(),
+      employeeCode: (j['employeeCode'] ?? '').toString(),
+      fullNameEnglish: (j['fullNameEnglish'] ?? '').toString(),
+      fullNameArabic: (j['fullNameArabic'] ?? '').toString(),
+      branchId: (j['branchId'] ?? '').toString(),
+      departmentNameEnglish: (dept?['departmentNameEnglish'] ?? '').toString(),
+      departmentNameArabic: (dept?['departmentNameArabic'] ?? '').toString(),
+      bankName: (j['bankName'] ?? '').toString(),
+      accountNumber: (j['accountNumber'] ?? '').toString(),
+      iban: (j['IBAN'] ?? j['iban'] ?? '').toString(),
+      currency: (j['currency'] ?? 'SAR').toString(),
+    );
+  }
+
+  String displayName(bool isAr) {
+    if (isAr && fullNameArabic.trim().isNotEmpty) return fullNameArabic.trim();
+    if (fullNameEnglish.trim().isNotEmpty) return fullNameEnglish.trim();
+    return fullNameArabic.trim();
+  }
+
+  String departmentName(bool isAr) {
+    if (isAr && departmentNameArabic.trim().isNotEmpty) {
+      return departmentNameArabic.trim();
+    }
+    if (departmentNameEnglish.trim().isNotEmpty) {
+      return departmentNameEnglish.trim();
+    }
+    return departmentNameArabic.trim();
+  }
+}
+
 class LoanConfig {
+  final LoanRequestEmployee? employee;
   final LoanScreenConfig? requestScreen;
   final LoanScreenConfig? approverScreen;
   final LoanScreenConfig? disbursementScreen;
@@ -173,6 +248,7 @@ class LoanConfig {
   final String currency;
 
   const LoanConfig({
+    this.employee,
     this.requestScreen,
     this.approverScreen,
     this.disbursementScreen,
@@ -183,10 +259,16 @@ class LoanConfig {
   factory LoanConfig.fromJson(Map<String, dynamic> json) {
     final root = _toMap(json['data']) ?? json;
     final screens = _toMap(root['screens']) ?? root;
+    final empMap = _toMap(root['employee']);
+    final emp = empMap != null ? LoanRequestEmployee.fromJson(empMap) : null;
+
+    // Support both /loans/request-init (`data.config`) and /loans/config/ (`data.screens.request`)
+    final reqMap = _toMap(root['config']) ?? _toMap(screens['request']);
+    final rawCurrency = (root['currency'] ?? emp?.currency ?? 'SAR').toString();
+
     return LoanConfig(
-      requestScreen: _toMap(screens['request']) != null
-          ? LoanScreenConfig.fromJson(_toMap(screens['request'])!)
-          : null,
+      employee: emp,
+      requestScreen: reqMap != null ? LoanScreenConfig.fromJson(reqMap) : null,
       approverScreen: _toMap(screens['approver']) != null
           ? LoanScreenConfig.fromJson(_toMap(screens['approver'])!)
           : null,
@@ -196,7 +278,7 @@ class LoanConfig {
       repaymentScreen: _toMap(screens['repayment']) != null
           ? LoanScreenConfig.fromJson(_toMap(screens['repayment'])!)
           : null,
-      currency: (root['currency'] ?? 'SAR').toString(),
+      currency: rawCurrency.trim().isEmpty ? 'SAR' : rawCurrency.trim(),
     );
   }
 

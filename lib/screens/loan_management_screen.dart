@@ -2912,8 +2912,10 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
 
   Future<void> _openApplyLoanSheet() async {
     final formKey = GlobalKey<FormState>();
-    final types = _config.loanTypes;
-    final methods = _config.repaymentMethods;
+    LoanConfig activeCfg = _config;
+    LoanRequestEmployee? emp = activeCfg.employee;
+    List<LoanFieldOption> types = activeCfg.loanTypes;
+    List<LoanFieldOption> methods = activeCfg.repaymentMethods;
     String selectedType = types.first.nameEnglish;
     String selectedMethod = methods.first.nameEnglish;
 
@@ -2921,9 +2923,9 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
     final monthsCtrl = TextEditingController(text: '6');
     final monthlyCtrl = TextEditingController();
     final reasonCtrl = TextEditingController();
-    final bankAccCtrl = TextEditingController();
-    final bankBranchCtrl = TextEditingController();
-    final ibanCtrl = TextEditingController();
+    final bankAccCtrl = TextEditingController(text: emp?.accountNumber ?? '');
+    final bankBranchCtrl = TextEditingController(text: emp?.bankName ?? '');
+    final ibanCtrl = TextEditingController(text: emp?.iban ?? '');
 
     DateTime firstDeductionDate = DateTime(
       DateTime.now().year,
@@ -2933,6 +2935,8 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
     final List<LoanAttachment> uploadedFiles = [];
     bool submitting = false;
     bool uploadingFile = false;
+    bool loadingInit = true;
+    bool triggeredInit = false;
 
     void recalcMonthly() {
       final amt = double.tryParse(amountCtrl.text.trim()) ?? 0;
@@ -2950,7 +2954,67 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) {
-          final reqCfg = _config.requestScreen;
+          if (!triggeredInit) {
+            triggeredInit = true;
+            _loanService.fetchLoanConfig().then((freshCfg) {
+              if (mounted) {
+                setState(() => _config = freshCfg);
+              }
+              if (!ctx.mounted) return;
+              setModalState(() {
+                activeCfg = freshCfg;
+                emp = freshCfg.employee;
+                types = freshCfg.loanTypes;
+                methods = freshCfg.repaymentMethods;
+                if (!types.any((t) => t.nameEnglish == selectedType)) {
+                  selectedType = types.first.nameEnglish;
+                }
+                if (!methods.any((m) => m.nameEnglish == selectedMethod)) {
+                  selectedMethod = methods.first.nameEnglish;
+                }
+                if (bankAccCtrl.text.trim().isEmpty &&
+                    (emp?.accountNumber.isNotEmpty ?? false)) {
+                  bankAccCtrl.text = emp!.accountNumber;
+                }
+                if (bankBranchCtrl.text.trim().isEmpty &&
+                    (emp?.bankName.isNotEmpty ?? false)) {
+                  bankBranchCtrl.text = emp!.bankName;
+                }
+                if (ibanCtrl.text.trim().isEmpty &&
+                    (emp?.iban.isNotEmpty ?? false)) {
+                  ibanCtrl.text = emp!.iban;
+                }
+                final minM =
+                    freshCfg.requestScreen
+                        ?.field('numberOfInstallments')
+                        ?.minMonths ??
+                    1;
+                final maxM =
+                    freshCfg.requestScreen
+                        ?.field('numberOfInstallments')
+                        ?.maxMonths ??
+                    36;
+                final curM = int.tryParse(monthsCtrl.text.trim()) ?? 6;
+                if (curM < minM || curM > maxM) {
+                  monthsCtrl.text = '${curM.clamp(minM, maxM)}';
+                  recalcMonthly();
+                }
+                loadingInit = false;
+              });
+            }).catchError((_) {
+              if (ctx.mounted) {
+                setModalState(() => loadingInit = false);
+              }
+            });
+          }
+
+          final reqCfg = activeCfg.requestScreen;
+          String fieldLabel(String key, String fallbackEn, String fallbackAr) {
+            if (_isAr) return fallbackAr;
+            final cfgLabel = reqCfg?.field(key)?.label.trim() ?? '';
+            return cfgLabel.isNotEmpty ? cfgLabel : fallbackEn;
+          }
+
           final minMonths =
               reqCfg?.field('numberOfInstallments')?.minMonths ?? 1;
           final maxMonths =
@@ -2971,10 +3035,51 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                   ? parsedAmt / parsedMonths
                   : 0);
 
+          final showEmpSection =
+              (reqCfg?.isVisible('employeeName') ?? true) && emp != null;
+          final empLocked = reqCfg?.field('employeeName')?.locked ?? true;
+
+          final showLoanType = reqCfg?.isVisible('loanType') ?? true;
+          final reqLoanType = reqCfg?.isRequired('loanType', fallback: true) ?? true;
+          final showRequestedAmount = reqCfg?.isVisible('requestedAmount') ?? true;
+          final reqRequestedAmount =
+              reqCfg?.isRequired('requestedAmount', fallback: true) ?? true;
+          final showInstallments =
+              reqCfg?.isVisible('numberOfInstallments') ?? true;
+          final reqInstallments =
+              reqCfg?.isRequired('numberOfInstallments', fallback: true) ?? true;
+          final showMonthlyDeduction =
+              reqCfg?.isVisible('requesterMonthlyDeductionAmount') ?? true;
+          final reqMonthlyDeduction =
+              reqCfg?.isRequired('requesterMonthlyDeductionAmount') ?? false;
+          final showLoanDetailsSection =
+              showLoanType ||
+              showRequestedAmount ||
+              showInstallments ||
+              showMonthlyDeduction;
+
+          final showRepaymentMethod =
+              reqCfg?.isVisible('repaymentMethod') ?? true;
+          final reqRepaymentMethod =
+              reqCfg?.isRequired('repaymentMethod', fallback: true) ?? true;
+          final showFirstDeduction =
+              reqCfg?.isVisible('requesterFirstDeductionMonth') ?? true;
+          final reqFirstDeduction =
+              reqCfg?.isRequired('requesterFirstDeductionMonth') ?? false;
+          final showScheduleSection =
+              showRepaymentMethod || showFirstDeduction;
+
           final showBankSection =
               (reqCfg?.isVisible('bankAccountNumber') ?? true) ||
               (reqCfg?.isVisible('bankBranch') ?? true) ||
               (reqCfg?.isVisible('requesterIBAN') ?? true);
+          final showReason = reqCfg?.isVisible('requesterReason') ?? true;
+          final reqReason = reqCfg?.isRequired('requesterReason') ?? false;
+          final showAttachment =
+              reqCfg?.isVisible('requesterAttachment') ?? true;
+          final reqAttachment =
+              reqCfg?.isRequired('requesterAttachment') ?? false;
+          final showPurposeSection = showReason || showAttachment;
 
           return Directionality(
             textDirection: _isAr ? TextDirection.rtl : TextDirection.ltr,
@@ -3219,6 +3324,12 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                       ),
 
                       // ── Form Body ──
+                      if (loadingInit)
+                        const LinearProgressIndicator(
+                          minHeight: 2.5,
+                          color: EmporaTheme.goldPrimary,
+                          backgroundColor: Colors.transparent,
+                        ),
                       Expanded(
                         child: Form(
                           key: formKey,
@@ -3226,302 +3337,473 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                             controller: scrollController,
                             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                             children: [
-                              // Section 1: Loan Details
-                              _applySectionCard(
-                                title: _isAr ? 'تفاصيل القرض' : 'Loan Details',
-                                icon: Icons.request_quote_rounded,
-                                accent: EmporaTheme.navyMidnight,
-                                children: [
-                                  _applySelectorTile(
-                                    label: _isAr ? 'نوع القرض' : 'Loan Type',
-                                    valueText: types
-                                        .firstWhere(
-                                          (t) => t.nameEnglish == selectedType,
-                                          orElse: () => types.first,
-                                        )
-                                        .label(_isAr),
-                                    icon: Icons.category_rounded,
-                                    isRequired: true,
-                                    onTap: () async {
-                                      final chosen =
-                                          await _openLoanOptionPicker(
-                                            sheetContext: ctx,
-                                            title: _isAr
-                                                ? 'اختر نوع القرض'
-                                                : 'Select Loan Type',
-                                            icon: Icons.category_rounded,
-                                            options: types,
-                                            selectedValue: selectedType,
-                                          );
-                                      if (chosen != null) {
-                                        setModalState(
-                                          () => selectedType = chosen,
-                                        );
-                                      }
-                                    },
-                                  ),
-                                  const SizedBox(height: 14),
-                                  _applyFieldLabel(
-                                    _isAr
-                                        ? 'المبلغ المطلوب (${_config.currency})'
-                                        : 'Requested Amount (${_config.currency})',
-                                    isRequired: true,
-                                  ),
-                                  TextFormField(
-                                    controller: amountCtrl,
-                                    autovalidateMode:
-                                        AutovalidateMode.onUserInteraction,
-                                    keyboardType:
-                                        const TextInputType.numberWithOptions(
-                                          decimal: true,
-                                        ),
-                                    style: EmporaTheme.font(
-                                      isArabic: false,
-                                      isNumber: true,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: EmporaTheme.textPrimary,
-                                    ),
-                                    onChanged: (_) =>
-                                        setModalState(recalcMonthly),
-                                    decoration: _applyInputDecoration(
-                                      hint: _isAr
-                                          ? 'مثال: 10000'
-                                          : 'e.g. 10000',
-                                      prefixIcon: Icons.payments_rounded,
-                                      suffix: Container(
-                                        margin: const EdgeInsets.all(7),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: EmporaTheme.goldPrimary
-                                              .withValues(alpha: 0.14),
-                                          borderRadius: BorderRadius.circular(
-                                            9,
-                                          ),
-                                          border: Border.all(
-                                            color: EmporaTheme.goldPrimary
-                                                .withValues(alpha: 0.35),
-                                          ),
-                                        ),
-                                        child: Text(
-                                          _config.currency,
-                                          style: EmporaTheme.font(
-                                            isArabic: false,
-                                            isNumber: true,
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w800,
-                                            color: EmporaTheme.goldDark,
-                                          ),
+                              if (showEmpSection) ...[
+                                _applySectionCard(
+                                  title: _isAr
+                                      ? 'بيانات الموظف'
+                                      : 'Employee Details',
+                                  icon: Icons.badge_outlined,
+                                  accent: EmporaTheme.navyMidnight,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: EmporaTheme.bgInput,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: EmporaTheme.borderSubtle,
                                         ),
                                       ),
-                                    ),
-                                    validator: (v) {
-                                      final val = double.tryParse(
-                                        (v ?? '').trim(),
-                                      );
-                                      if (val == null || val <= 0) {
-                                        return _isAr
-                                            ? 'أدخل مبلغاً صحيحاً'
-                                            : 'Enter valid amount';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                  const SizedBox(height: 14),
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            _applyFieldLabel(
-                                              _isAr
-                                                  ? 'الأقساط ($minMonths-$maxMonths)'
-                                                  : 'Installments ($minMonths-$maxMonths)',
-                                              isRequired: true,
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 40,
+                                            height: 40,
+                                            decoration: BoxDecoration(
+                                              gradient:
+                                                  EmporaTheme.brandGradient,
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              border: EmporaTheme.goldBorder,
                                             ),
-                                            TextFormField(
-                                              controller: monthsCtrl,
-                                              autovalidateMode: AutovalidateMode
-                                                  .onUserInteraction,
-                                              keyboardType:
-                                                  TextInputType.number,
-                                              style: EmporaTheme.font(
-                                                isArabic: false,
-                                                isNumber: true,
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w700,
-                                                color: EmporaTheme.textPrimary,
-                                              ),
-                                              onChanged: (_) =>
-                                                  setModalState(recalcMonthly),
-                                              decoration: _applyInputDecoration(
-                                                hint: '6',
-                                                prefixIcon: Icons
-                                                    .calendar_view_month_rounded,
-                                              ),
-                                              validator: (v) {
-                                                final m = int.tryParse(
-                                                  (v ?? '').trim(),
-                                                );
-                                                if (m == null ||
-                                                    m < minMonths ||
-                                                    m > maxMonths) {
-                                                  return '$minMonths - $maxMonths';
-                                                }
-                                                return null;
-                                              },
+                                            child: const Icon(
+                                              Icons.person_rounded,
+                                              color: EmporaTheme.goldLight,
+                                              size: 20,
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            _applyFieldLabel(
-                                              _isAr
-                                                  ? 'الاستقطاع الشهري'
-                                                  : 'Monthly Deduction',
-                                            ),
-                                            TextFormField(
-                                              controller: monthlyCtrl,
-                                              keyboardType:
-                                                  const TextInputType.numberWithOptions(
-                                                    decimal: true,
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  emp!.displayName(_isAr).isEmpty
+                                                      ? '—'
+                                                      : emp!
+                                                            .displayName(_isAr),
+                                                  style: EmporaTheme.font(
+                                                    isArabic: _isAr,
+                                                    isHeading: true,
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w800,
+                                                    color:
+                                                        EmporaTheme.textPrimary,
                                                   ),
-                                              style: EmporaTheme.font(
-                                                isArabic: false,
-                                                isNumber: true,
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w700,
-                                                color: EmporaTheme.navyMidnight,
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  [
+                                                    if (emp!
+                                                        .employeeNumber
+                                                        .isNotEmpty)
+                                                      emp!.employeeNumber,
+                                                    if (emp!
+                                                        .departmentName(_isAr)
+                                                        .isNotEmpty)
+                                                      emp!.departmentName(
+                                                        _isAr,
+                                                      ),
+                                                  ].join(' • '),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: EmporaTheme.font(
+                                                    isArabic: _isAr,
+                                                    fontSize: 11.5,
+                                                    color:
+                                                        EmporaTheme.textMuted,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          if (empLocked)
+                                            Container(
+                                              padding: const EdgeInsets.all(6),
+                                              decoration: BoxDecoration(
+                                                color: EmporaTheme.goldPrimary
+                                                    .withValues(alpha: 0.14),
+                                                borderRadius:
+                                                    BorderRadius.circular(9),
                                               ),
-                                              onChanged: (_) =>
-                                                  setModalState(() {}),
-                                              decoration: _applyInputDecoration(
-                                                hint: '0.00',
-                                                prefixIcon:
-                                                    Icons.trending_down_rounded,
+                                              child: const Icon(
+                                                Icons.lock_outline_rounded,
+                                                size: 15,
+                                                color: EmporaTheme.goldDark,
                                               ),
                                             ),
-                                          ],
-                                        ),
+                                        ],
                                       ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 14),
+                              ],
+
+                              if (showLoanDetailsSection) ...[
+                                // Section 1: Loan Details
+                                _applySectionCard(
+                                  title: _isAr ? 'تفاصيل القرض' : 'Loan Details',
+                                  icon: Icons.request_quote_rounded,
+                                  accent: EmporaTheme.navyMidnight,
+                                  children: [
+                                    if (showLoanType) ...[
+                                      _applySelectorTile(
+                                        label: fieldLabel(
+                                          'loanType',
+                                          'Loan Type',
+                                          'نوع القرض',
+                                        ),
+                                        valueText: types
+                                            .firstWhere(
+                                              (t) =>
+                                                  t.nameEnglish == selectedType,
+                                              orElse: () => types.first,
+                                            )
+                                            .label(_isAr),
+                                        icon: Icons.category_rounded,
+                                        isRequired: reqLoanType,
+                                        onTap: () async {
+                                          final chosen =
+                                              await _openLoanOptionPicker(
+                                                sheetContext: ctx,
+                                                title: _isAr
+                                                    ? 'اختر نوع القرض'
+                                                    : 'Select Loan Type',
+                                                icon: Icons.category_rounded,
+                                                options: types,
+                                                selectedValue: selectedType,
+                                              );
+                                          if (chosen != null) {
+                                            setModalState(
+                                              () => selectedType = chosen,
+                                            );
+                                          }
+                                        },
+                                      ),
+                                      if (showRequestedAmount ||
+                                          showInstallments ||
+                                          showMonthlyDeduction)
+                                        const SizedBox(height: 14),
                                     ],
-                                  ),
-                                  if (quickMonths.isNotEmpty) ...[
-                                    const SizedBox(height: 10),
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 6,
-                                      children: quickMonths.map((m) {
-                                        final isSelected = parsedMonths == m;
-                                        return GestureDetector(
-                                          onTap: () {
-                                            setModalState(() {
-                                              monthsCtrl.text = '$m';
-                                              recalcMonthly();
-                                            });
-                                          },
-                                          child: AnimatedContainer(
-                                            duration: const Duration(
-                                              milliseconds: 160,
+                                    if (showRequestedAmount) ...[
+                                      _applyFieldLabel(
+                                        '${fieldLabel('requestedAmount', 'Requested Amount', 'المبلغ المطلوب')} (${activeCfg.currency})',
+                                        isRequired: reqRequestedAmount,
+                                      ),
+                                      TextFormField(
+                                        controller: amountCtrl,
+                                        autovalidateMode:
+                                            AutovalidateMode.onUserInteraction,
+                                        keyboardType:
+                                            const TextInputType.numberWithOptions(
+                                              decimal: true,
                                             ),
+                                        style: EmporaTheme.font(
+                                          isArabic: false,
+                                          isNumber: true,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: EmporaTheme.textPrimary,
+                                        ),
+                                        onChanged: (_) =>
+                                            setModalState(recalcMonthly),
+                                        decoration: _applyInputDecoration(
+                                          hint: _isAr
+                                              ? 'مثال: 10000'
+                                              : 'e.g. 10000',
+                                          prefixIcon: Icons.payments_rounded,
+                                          suffix: Container(
+                                            margin: const EdgeInsets.all(7),
                                             padding: const EdgeInsets.symmetric(
-                                              horizontal: 11,
+                                              horizontal: 10,
                                               vertical: 6,
                                             ),
                                             decoration: BoxDecoration(
-                                              gradient: isSelected
-                                                  ? EmporaTheme.brandGradient
-                                                  : null,
-                                              color: isSelected
-                                                  ? null
-                                                  : EmporaTheme.bgSurface,
+                                              color: EmporaTheme.goldPrimary
+                                                  .withValues(alpha: 0.14),
                                               borderRadius:
-                                                  BorderRadius.circular(10),
-                                              border: isSelected
-                                                  ? EmporaTheme.goldBorder
-                                                  : Border.all(
-                                                      color: EmporaTheme
-                                                          .borderSubtle,
-                                                    ),
+                                                  BorderRadius.circular(9),
+                                              border: Border.all(
+                                                color: EmporaTheme.goldPrimary
+                                                    .withValues(alpha: 0.35),
+                                              ),
                                             ),
                                             child: Text(
-                                              _isAr ? '$m أشهر' : '$m Months',
+                                              activeCfg.currency,
                                               style: EmporaTheme.font(
-                                                isArabic: _isAr,
+                                                isArabic: false,
+                                                isNumber: true,
                                                 fontSize: 11.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: isSelected
-                                                    ? EmporaTheme.goldLight
-                                                    : EmporaTheme.textSecondary,
+                                                fontWeight: FontWeight.w800,
+                                                color: EmporaTheme.goldDark,
                                               ),
                                             ),
                                           ),
-                                        );
-                                      }).toList(),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                              const SizedBox(height: 14),
-
-                              // Section 2: Repayment Schedule
-                              _applySectionCard(
-                                title: _isAr
-                                    ? 'جدول السداد'
-                                    : 'Repayment Schedule',
-                                icon: Icons.event_repeat_rounded,
-                                accent: EmporaTheme.goldDark,
-                                children: [
-                                  _applySelectorTile(
-                                    label: _isAr
-                                        ? 'طريقة السداد'
-                                        : 'Repayment Method',
-                                    valueText: methods
-                                        .firstWhere(
-                                          (m) =>
-                                              m.nameEnglish == selectedMethod,
-                                          orElse: () => methods.first,
-                                        )
-                                        .label(_isAr),
-                                    icon: Icons.account_balance_rounded,
-                                    isRequired: true,
-                                    onTap: () async {
-                                      final chosen =
-                                          await _openLoanOptionPicker(
-                                            sheetContext: ctx,
-                                            title: _isAr
-                                                ? 'اختر طريقة السداد'
-                                                : 'Select Repayment Method',
-                                            icon: Icons.account_balance_rounded,
-                                            options: methods,
-                                            selectedValue: selectedMethod,
+                                        ),
+                                        validator: (v) {
+                                          if (!reqRequestedAmount &&
+                                              (v ?? '').trim().isEmpty) {
+                                            return null;
+                                          }
+                                          final val = double.tryParse(
+                                            (v ?? '').trim(),
                                           );
-                                      if (chosen != null) {
-                                        setModalState(
-                                          () => selectedMethod = chosen,
-                                        );
-                                      }
-                                    },
-                                  ),
-                                  const SizedBox(height: 14),
-                                  _applyFieldLabel(
-                                    _isAr
-                                        ? 'شهر أول استقطاع'
-                                        : 'First Deduction Month',
-                                    isRequired: true,
-                                  ),
+                                          if (val == null || val <= 0) {
+                                            return _isAr
+                                                ? 'أدخل مبلغاً صحيحاً'
+                                                : 'Enter valid amount';
+                                          }
+                                          return null;
+                                        },
+                                      ),
+                                      if (showInstallments ||
+                                          showMonthlyDeduction)
+                                        const SizedBox(height: 14),
+                                    ],
+                                    if (showInstallments ||
+                                        showMonthlyDeduction) ...[
+                                      Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          if (showInstallments)
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  _applyFieldLabel(
+                                                    _isAr
+                                                        ? 'الأقساط ($minMonths-$maxMonths)'
+                                                        : 'Installments ($minMonths-$maxMonths)',
+                                                    isRequired: reqInstallments,
+                                                  ),
+                                                  TextFormField(
+                                                    controller: monthsCtrl,
+                                                    autovalidateMode:
+                                                        AutovalidateMode
+                                                            .onUserInteraction,
+                                                    keyboardType:
+                                                        TextInputType.number,
+                                                    style: EmporaTheme.font(
+                                                      isArabic: false,
+                                                      isNumber: true,
+                                                      fontSize: 14,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: EmporaTheme
+                                                          .textPrimary,
+                                                    ),
+                                                    onChanged: (_) =>
+                                                        setModalState(
+                                                          recalcMonthly,
+                                                        ),
+                                                    decoration:
+                                                        _applyInputDecoration(
+                                                          hint: '6',
+                                                          prefixIcon: Icons
+                                                              .calendar_view_month_rounded,
+                                                        ),
+                                                    validator: (v) {
+                                                      if (!reqInstallments &&
+                                                          (v ?? '')
+                                                              .trim()
+                                                              .isEmpty) {
+                                                        return null;
+                                                      }
+                                                      final m = int.tryParse(
+                                                        (v ?? '').trim(),
+                                                      );
+                                                      if (m == null ||
+                                                          m < minMonths ||
+                                                          m > maxMonths) {
+                                                        return '$minMonths - $maxMonths';
+                                                      }
+                                                      return null;
+                                                    },
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          if (showInstallments &&
+                                              showMonthlyDeduction)
+                                            const SizedBox(width: 10),
+                                          if (showMonthlyDeduction)
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  _applyFieldLabel(
+                                                    _isAr
+                                                        ? 'الاستقطاع الشهري'
+                                                        : 'Monthly Deduction',
+                                                    isRequired:
+                                                        reqMonthlyDeduction,
+                                                  ),
+                                                  TextFormField(
+                                                    controller: monthlyCtrl,
+                                                    keyboardType:
+                                                        const TextInputType.numberWithOptions(
+                                                          decimal: true,
+                                                        ),
+                                                    style: EmporaTheme.font(
+                                                      isArabic: false,
+                                                      isNumber: true,
+                                                      fontSize: 14,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: EmporaTheme
+                                                          .navyMidnight,
+                                                    ),
+                                                    onChanged: (_) =>
+                                                        setModalState(() {}),
+                                                    decoration:
+                                                        _applyInputDecoration(
+                                                          hint: '0.00',
+                                                          prefixIcon: Icons
+                                                              .trending_down_rounded,
+                                                        ),
+                                                    validator: (v) {
+                                                      if (reqMonthlyDeduction &&
+                                                          (v ?? '')
+                                                              .trim()
+                                                              .isEmpty) {
+                                                        return _isAr
+                                                            ? 'حقل مطلوب'
+                                                            : 'Required field';
+                                                      }
+                                                      return null;
+                                                    },
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                    if (showInstallments &&
+                                        quickMonths.isNotEmpty) ...[
+                                      const SizedBox(height: 10),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 6,
+                                        children: quickMonths.map((m) {
+                                          final isSelected = parsedMonths == m;
+                                          return GestureDetector(
+                                            onTap: () {
+                                              setModalState(() {
+                                                monthsCtrl.text = '$m';
+                                                recalcMonthly();
+                                              });
+                                            },
+                                            child: AnimatedContainer(
+                                              duration: const Duration(
+                                                milliseconds: 160,
+                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 11,
+                                                    vertical: 6,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                gradient: isSelected
+                                                    ? EmporaTheme.brandGradient
+                                                    : null,
+                                                color: isSelected
+                                                    ? null
+                                                    : EmporaTheme.bgSurface,
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                border: isSelected
+                                                    ? EmporaTheme.goldBorder
+                                                    : Border.all(
+                                                        color: EmporaTheme
+                                                            .borderSubtle,
+                                                      ),
+                                              ),
+                                              child: Text(
+                                                _isAr
+                                                    ? '$m أشهر'
+                                                    : '$m Months',
+                                                style: EmporaTheme.font(
+                                                  isArabic: _isAr,
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isSelected
+                                                      ? EmporaTheme.goldLight
+                                                      : EmporaTheme
+                                                            .textSecondary,
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 14),
+                              ],
+
+                              if (showScheduleSection) ...[
+                                // Section 2: Repayment Schedule
+                                _applySectionCard(
+                                  title: _isAr
+                                      ? 'جدول السداد'
+                                      : 'Repayment Schedule',
+                                  icon: Icons.event_repeat_rounded,
+                                  accent: EmporaTheme.goldDark,
+                                  children: [
+                                    if (showRepaymentMethod) ...[
+                                      _applySelectorTile(
+                                        label: fieldLabel(
+                                          'repaymentMethod',
+                                          'Repayment Method',
+                                          'طريقة السداد',
+                                        ),
+                                        valueText: methods
+                                            .firstWhere(
+                                              (m) =>
+                                                  m.nameEnglish ==
+                                                  selectedMethod,
+                                              orElse: () => methods.first,
+                                            )
+                                            .label(_isAr),
+                                        icon: Icons.account_balance_rounded,
+                                        isRequired: reqRepaymentMethod,
+                                        onTap: () async {
+                                          final chosen =
+                                              await _openLoanOptionPicker(
+                                                sheetContext: ctx,
+                                                title: _isAr
+                                                    ? 'اختر طريقة السداد'
+                                                    : 'Select Repayment Method',
+                                                icon: Icons
+                                                    .account_balance_rounded,
+                                                options: methods,
+                                                selectedValue: selectedMethod,
+                                              );
+                                          if (chosen != null) {
+                                            setModalState(
+                                              () => selectedMethod = chosen,
+                                            );
+                                          }
+                                        },
+                                      ),
+                                      if (showFirstDeduction)
+                                        const SizedBox(height: 14),
+                                    ],
+                                    if (showFirstDeduction) ...[
+                                      _applyFieldLabel(
+                                        _isAr
+                                            ? 'شهر أول استقطاع'
+                                            : 'First Deduction Month',
+                                        isRequired: reqFirstDeduction,
+                                      ),
                                   InkWell(
                                     borderRadius: BorderRadius.circular(14),
                                     onTap: () async {
@@ -3641,8 +3923,10 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                       ),
                                     ),
                                   ),
+                                    ],
                                 ],
                               ),
+                              ],
 
                               // Section 3: Banking Details (conditional)
                               if (showBankSection) ...[
@@ -3662,6 +3946,11 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                         _isAr
                                             ? 'رقم الحساب البنكي'
                                             : 'Bank Account Number',
+                                        isRequired:
+                                            reqCfg?.isRequired(
+                                              'bankAccountNumber',
+                                            ) ??
+                                            false,
                                       ),
                                       TextFormField(
                                         controller: bankAccCtrl,
@@ -3677,6 +3966,18 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                               : 'Enter bank account number',
                                           prefixIcon: Icons.numbers_rounded,
                                         ),
+                                        validator: (v) {
+                                          if ((reqCfg?.isRequired(
+                                                    'bankAccountNumber',
+                                                  ) ??
+                                                  false) &&
+                                              (v ?? '').trim().isEmpty) {
+                                            return _isAr
+                                                ? 'حقل مطلوب'
+                                                : 'Required field';
+                                          }
+                                          return null;
+                                        },
                                       ),
                                       const SizedBox(height: 14),
                                     ],
@@ -3684,6 +3985,9 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                         true) ...[
                                       _applyFieldLabel(
                                         _isAr ? 'فرع البنك' : 'Bank Branch',
+                                        isRequired:
+                                            reqCfg?.isRequired('bankBranch') ??
+                                            false,
                                       ),
                                       TextFormField(
                                         controller: bankBranchCtrl,
@@ -3700,6 +4004,18 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                           prefixIcon:
                                               Icons.location_city_rounded,
                                         ),
+                                        validator: (v) {
+                                          if ((reqCfg?.isRequired(
+                                                    'bankBranch',
+                                                  ) ??
+                                                  false) &&
+                                              (v ?? '').trim().isEmpty) {
+                                            return _isAr
+                                                ? 'حقل مطلوب'
+                                                : 'Required field';
+                                          }
+                                          return null;
+                                        },
                                       ),
                                       if (reqCfg?.isVisible('requesterIBAN') ??
                                           true)
@@ -3707,7 +4023,14 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                     ],
                                     if (reqCfg?.isVisible('requesterIBAN') ??
                                         true) ...[
-                                      _applyFieldLabel('IBAN'),
+                                      _applyFieldLabel(
+                                        'IBAN',
+                                        isRequired:
+                                            reqCfg?.isRequired(
+                                              'requesterIBAN',
+                                            ) ??
+                                            false,
+                                      ),
                                       TextFormField(
                                         controller: ibanCtrl,
                                         style: EmporaTheme.font(
@@ -3720,40 +4043,71 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                           hint: 'SA00 0000 0000 0000 0000 0000',
                                           prefixIcon: Icons.credit_card_rounded,
                                         ),
+                                        validator: (v) {
+                                          if ((reqCfg?.isRequired(
+                                                    'requesterIBAN',
+                                                  ) ??
+                                                  false) &&
+                                              (v ?? '').trim().isEmpty) {
+                                            return _isAr
+                                                ? 'حقل مطلوب'
+                                                : 'Required field';
+                                          }
+                                          return null;
+                                        },
                                       ),
                                     ],
                                   ],
                                 ),
                               ],
-                              const SizedBox(height: 14),
-
-                              // Section 4: Purpose & Attachments
-                              _applySectionCard(
-                                title: _isAr
-                                    ? 'السبب والمستندات الداعمة'
-                                    : 'Purpose & Documents',
-                                icon: Icons.description_outlined,
-                                accent: EmporaTheme.navyMidnight,
-                                children: [
-                                  _applyFieldLabel(
-                                    _isAr ? 'سبب القرض' : 'Loan Reason',
-                                  ),
-                                  TextFormField(
-                                    controller: reasonCtrl,
-                                    maxLines: 3,
-                                    style: EmporaTheme.font(
-                                      isArabic: _isAr,
-                                      fontSize: 13.5,
-                                      color: EmporaTheme.textPrimary,
-                                    ),
-                                    decoration: _applyInputDecoration(
-                                      hint: _isAr
-                                          ? 'اشرح سبب طلب القرض باختصار...'
-                                          : 'Briefly explain the purpose of this loan...',
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  InkWell(
+                              if (showPurposeSection) ...[
+                                const SizedBox(height: 14),
+                                // Section 4: Purpose & Attachments
+                                _applySectionCard(
+                                  title: _isAr
+                                      ? 'السبب والمستندات الداعمة'
+                                      : 'Purpose & Documents',
+                                  icon: Icons.description_outlined,
+                                  accent: EmporaTheme.navyMidnight,
+                                  children: [
+                                    if (showReason) ...[
+                                      _applyFieldLabel(
+                                        _isAr ? 'سبب القرض' : 'Loan Reason',
+                                        isRequired: reqReason,
+                                      ),
+                                      TextFormField(
+                                        controller: reasonCtrl,
+                                        maxLines: 3,
+                                        style: EmporaTheme.font(
+                                          isArabic: _isAr,
+                                          fontSize: 13.5,
+                                          color: EmporaTheme.textPrimary,
+                                        ),
+                                        decoration: _applyInputDecoration(
+                                          hint: _isAr
+                                              ? 'اشرح سبب طلب القرض باختصار...'
+                                              : 'Briefly explain the purpose of this loan...',
+                                        ),
+                                        validator: (v) {
+                                          if (reqReason &&
+                                              (v ?? '').trim().isEmpty) {
+                                            return _isAr
+                                                ? 'حقل مطلوب'
+                                                : 'Required field';
+                                          }
+                                          return null;
+                                        },
+                                      ),
+                                      if (showAttachment)
+                                        const SizedBox(height: 12),
+                                    ],
+                                    if (showAttachment) ...[
+                                      if (reqAttachment)
+                                        _applyFieldLabel(
+                                          _isAr ? 'المرفقات' : 'Attachment',
+                                          isRequired: true,
+                                        ),
+                                      InkWell(
                                     borderRadius: BorderRadius.circular(14),
                                     onTap: uploadingFile
                                         ? null
@@ -3945,8 +4299,10 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                       }).toList(),
                                     ),
                                   ],
+                                    ],
                                 ],
                               ),
+                              ],
                             ],
                           ),
                         ),
@@ -4006,6 +4362,17 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                   ? null
                                   : () async {
                                       if (!formKey.currentState!.validate()) {
+                                        return;
+                                      }
+                                      if (reqAttachment &&
+                                          uploadedFiles.isEmpty) {
+                                        LiquidAlert.error(
+                                          context,
+                                          message: _isAr
+                                              ? 'يرجى إرفاق مستند داعم'
+                                              : 'Please attach a supporting document',
+                                          isArabic: _isAr,
+                                        );
                                         return;
                                       }
                                       setModalState(() => submitting = true);
