@@ -76,7 +76,7 @@ class EmporaTheme {
     stops: [0.0, 0.40, 0.75, 1.0],
   );
 
-  // 3. Signature Midnight Navy Button Gradient with Gold Rim
+  // 3. Signature Midnight Navy Button Gradient with Gold Rim  in loan management alterate the header like the image
   static const LinearGradient buttonGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,

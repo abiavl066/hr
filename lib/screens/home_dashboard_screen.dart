@@ -30,6 +30,7 @@ import 'leave_management_screen.dart';
 import 'notifications_screen.dart';
 import 'roles_management_screen.dart';
 import 'my_asset_screen.dart';
+import 'loan_management_screen.dart';
 
 class HomeDashboardScreen extends StatefulWidget {
   final LoginResponse session;
@@ -111,7 +112,23 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   final TextEditingController _directorySearchController =
       TextEditingController();
   String _directoryFilter = 'all'; // 'all', 'active', 'inactive'
+  String? _directoryDepartmentFilter;
+  String? _directoryJobTitleFilter;
+  String? _directoryEmploymentTypeFilter;
+  String? _directoryNationalityFilter;
   int _directoryPage = 1;
+
+  bool get _hasDirectoryExtraFilters =>
+      _directoryDepartmentFilter != null ||
+      _directoryJobTitleFilter != null ||
+      _directoryEmploymentTypeFilter != null ||
+      _directoryNationalityFilter != null;
+
+  int get _directoryExtraFilterCount =>
+      (_directoryDepartmentFilter != null ? 1 : 0) +
+      (_directoryJobTitleFilter != null ? 1 : 0) +
+      (_directoryEmploymentTypeFilter != null ? 1 : 0) +
+      (_directoryNationalityFilter != null ? 1 : 0);
   static const int _directoryPageSize = 20;
   bool _loadingEmployeesList = false;
 
@@ -560,6 +577,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
           _loadDashboardCounts();
           AppUpdateBus.notify(HrUpdateType.goals);
         });
+  }
+
+  void _openLoansPage() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => LoanManagementScreen(
+          session: widget.session,
+          baseUrl: AuthService.baseUrl,
+        ),
+      ),
+    );
   }
 
   void _openContractsPage() {
@@ -3042,6 +3070,88 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                   const SizedBox(height: 12),
                   // 5th KPI Count Card: Work Shifts
                   _buildShiftsKpiBanner(strings: strings, isAr: isAr),
+                  const SizedBox(height: 12),
+                  // Loan Management Quick Access Card
+                  InkWell(
+                    onTap: _openLoansPage,
+                    borderRadius: BorderRadius.circular(18),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: const Color(0xFF0F766E)
+                              .withValues(alpha: 0.25),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF0F766E)
+                                .withValues(alpha: 0.08),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0F766E)
+                                  .withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.account_balance_wallet_rounded,
+                              color: Color.fromARGB(255, 4, 14, 59),
+                              size: 22,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isAr ? 'إدارة القروض' : 'Loan Management',
+                                  style: EmporaTheme.font(
+                                    isArabic: isAr,
+                                    isHeading: true,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: const Color(0xFF0F172A),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  isAr
+                                      ? 'تقديم طلبات القروض ومتابعة الموافقات والأقساط'
+                                      : 'Apply for loans, review approvals & track installments',
+                                  style: EmporaTheme.font(
+                                    isArabic: isAr,
+                                    fontSize: 12,
+                                    color: const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(
+                            isAr
+                                ? Icons.chevron_left_rounded
+                                : Icons.chevron_right_rounded,
+                            color: const Color(0xFF0F766E),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -10803,8 +10913,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                               ],
                             ),
                           ),
-
-                          // Title & Search
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 20),
                             child: Column(
@@ -13285,6 +13393,428 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     );
   }
 
+  String _employeeDepartmentLabel(EmployeeDetails emp, bool isAr) {
+    if (isAr) {
+      if (emp.departmentInfo?.departmentNameArabic.trim().isNotEmpty == true) {
+        return emp.departmentInfo!.departmentNameArabic.trim();
+      }
+      return _loc(emp.department, true).trim();
+    }
+    if (emp.departmentInfo?.departmentNameEnglish.trim().isNotEmpty == true) {
+      return emp.departmentInfo!.departmentNameEnglish.trim();
+    }
+    return _loc(emp.department, false).trim();
+  }
+
+  String _employeeJobTitleLabel(EmployeeDetails emp, bool isAr) {
+    if (isAr) {
+      if (emp.positionInfo?.titleArabic.trim().isNotEmpty == true) {
+        return emp.positionInfo!.titleArabic.trim();
+      }
+      final raw = emp.jobTitle.trim().isNotEmpty ? emp.jobTitle : emp.position;
+      return _loc(raw, true).trim();
+    }
+    if (emp.positionInfo?.titleEnglish.trim().isNotEmpty == true) {
+      return emp.positionInfo!.titleEnglish.trim();
+    }
+    final raw = emp.jobTitle.trim().isNotEmpty ? emp.jobTitle : emp.position;
+    return _loc(raw, false).trim();
+  }
+
+  String _employeeTypeLabel(EmployeeDetails emp, bool isAr) =>
+      _loc(emp.employmentType, isAr).trim();
+
+  String _employeeNationalityLabel(EmployeeDetails emp, bool isAr) =>
+      _loc(emp.nationality, isAr).trim();
+
+  List<String> _distinctEmployeeValues(
+    List<EmployeeDetails> list,
+    String Function(EmployeeDetails) selector,
+  ) {
+    final map = <String, String>{};
+    for (final emp in list) {
+      final v = selector(emp).trim();
+      if (v.isEmpty || v == '—') continue;
+      map.putIfAbsent(v.toLowerCase(), () => v);
+    }
+    final sorted = map.values.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return sorted;
+  }
+
+  Widget _buildDirectoryModalChip({
+    required String label,
+    required bool selected,
+    required bool isAr,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7.5),
+        decoration: BoxDecoration(
+          gradient: selected ? EmporaTheme.brandGradient : null,
+          color: selected ? null : EmporaTheme.bgSurface,
+          borderRadius: BorderRadius.circular(11),
+          border: selected
+              ? EmporaTheme.goldBorder
+              : Border.all(color: EmporaTheme.borderSubtle),
+        ),
+        child: Text(
+          label,
+          style: EmporaTheme.font(
+            isArabic: isAr,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: selected ? Colors.white : EmporaTheme.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDirectoryActiveTag({
+    required String label,
+    required bool isAr,
+    required VoidCallback onClear,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: EmporaTheme.navyMidnight.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: EmporaTheme.goldPrimary.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: EmporaTheme.font(
+              isArabic: isAr,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: EmporaTheme.navyMidnight,
+            ),
+          ),
+          const SizedBox(width: 5),
+          GestureDetector(
+            onTap: onClear,
+            child: const Icon(
+              Icons.close_rounded,
+              size: 14,
+              color: EmporaTheme.navyMidnight,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openDirectoryFilterSheet(bool isAr, List<EmployeeDetails> allList) {
+    final departments = _distinctEmployeeValues(
+      allList,
+      (e) => _employeeDepartmentLabel(e, isAr),
+    );
+    final jobTitles = _distinctEmployeeValues(
+      allList,
+      (e) => _employeeJobTitleLabel(e, isAr),
+    );
+    final empTypes = _distinctEmployeeValues(
+      allList,
+      (e) => _employeeTypeLabel(e, isAr),
+    );
+    final nationalities = _distinctEmployeeValues(
+      allList,
+      (e) => _employeeNationalityLabel(e, isAr),
+    );
+
+    String tempStatus = _directoryFilter;
+    String? tempDept = _directoryDepartmentFilter;
+    String? tempJob = _directoryJobTitleFilter;
+    String? tempType = _directoryEmploymentTypeFilter;
+    String? tempNat = _directoryNationalityFilter;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            Widget buildSection(
+              String title,
+              List<String> options,
+              String? current,
+              void Function(String?) onPick,
+            ) {
+              if (options.isEmpty) return const SizedBox.shrink();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: EmporaTheme.font(
+                      isArabic: isAr,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: EmporaTheme.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _buildDirectoryModalChip(
+                        label: isAr ? 'الكل' : 'All',
+                        selected: current == null,
+                        isAr: isAr,
+                        onTap: () => setSheetState(() => onPick(null)),
+                      ),
+                      ...options.map(
+                        (opt) => _buildDirectoryModalChip(
+                          label: opt,
+                          selected: current == opt,
+                          isAr: isAr,
+                          onTap: () => setSheetState(
+                            () => onPick(current == opt ? null : opt),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                ],
+              );
+            }
+
+            return Directionality(
+              textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
+              child: Container(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(ctx).size.height * 0.80,
+                ),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
+                      decoration: const BoxDecoration(
+                        gradient: EmporaTheme.liquidHeroGradient,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(28),
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: EmporaTheme.goldLight.withValues(
+                                alpha: 0.45,
+                              ),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(11),
+                                  border: EmporaTheme.goldBorder,
+                                ),
+                                child: const Icon(
+                                  Icons.filter_alt_sharp,
+                                  color: EmporaTheme.goldLight,
+                                  size: 18,
+                                ),
+                              ),
+                              const SizedBox(width: 11),
+                              Expanded(
+                                child: Text(
+                                  isAr
+                                      ? 'تصفية دليل الموظفين'
+                                      : 'Filter Employees',
+                                  style: EmporaTheme.font(
+                                    isArabic: isAr,
+                                    isHeading: true,
+                                    fontSize: 16.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  setSheetState(() {
+                                    tempStatus = 'all';
+                                    tempDept = null;
+                                    tempJob = null;
+                                    tempType = null;
+                                    tempNat = null;
+                                  });
+                                },
+                                child: Text(
+                                  isAr ? 'إعادة ضبط' : 'Reset',
+                                  style: EmporaTheme.font(
+                                    isArabic: isAr,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: EmporaTheme.goldLight,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isAr ? 'حالة الموظف' : 'Employment Status',
+                              style: EmporaTheme.font(
+                                isArabic: isAr,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: EmporaTheme.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                _buildDirectoryModalChip(
+                                  label: isAr ? 'الكل' : 'All',
+                                  selected: tempStatus == 'all',
+                                  isAr: isAr,
+                                  onTap: () =>
+                                      setSheetState(() => tempStatus = 'all'),
+                                ),
+                                _buildDirectoryModalChip(
+                                  label: isAr ? 'نشط' : 'Active',
+                                  selected: tempStatus == 'active',
+                                  isAr: isAr,
+                                  onTap: () => setSheetState(
+                                    () => tempStatus = 'active',
+                                  ),
+                                ),
+                                _buildDirectoryModalChip(
+                                  label: isAr ? 'غير نشط' : 'Inactive',
+                                  selected: tempStatus == 'inactive',
+                                  isAr: isAr,
+                                  onTap: () => setSheetState(
+                                    () => tempStatus = 'inactive',
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            buildSection(
+                              isAr ? 'القسم' : 'Department',
+                              departments,
+                              tempDept,
+                              (v) => tempDept = v,
+                            ),
+                            buildSection(
+                              isAr ? 'المسمى الوظيفي' : 'Job Title / Position',
+                              jobTitles,
+                              tempJob,
+                              (v) => tempJob = v,
+                            ),
+                            buildSection(
+                              isAr ? 'نوع التوظيف' : 'Employment Type',
+                              empTypes,
+                              tempType,
+                              (v) => tempType = v,
+                            ),
+                            buildSection(
+                              isAr ? 'الجنسية' : 'Nationality',
+                              nationalities,
+                              tempNat,
+                              (v) => tempNat = v,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        18,
+                        8,
+                        18,
+                        MediaQuery.of(ctx).viewInsets.bottom + 18,
+                      ),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: EmporaTheme.buttonGradient,
+                            borderRadius: BorderRadius.circular(15),
+                            border: EmporaTheme.goldBorder,
+                          ),
+                          child: ElevatedButton(
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              setState(() {
+                                _directoryFilter = tempStatus;
+                                _directoryDepartmentFilter = tempDept;
+                                _directoryJobTitleFilter = tempJob;
+                                _directoryEmploymentTypeFilter = tempType;
+                                _directoryNationalityFilter = tempNat;
+                                _directoryPage = 1;
+                              });
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.transparent,
+                              shadowColor: Colors.transparent,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                            ),
+                            child: Text(
+                              isAr ? 'تطبيق الفلتر' : 'Apply Filters',
+                              style: EmporaTheme.font(
+                                isArabic: isAr,
+                                isHeading: true,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   // ─── 1. DEDICATED DIRECTORY PAGE ─────────────────────────────────────────
   Widget _buildDirectoryPage(AppStrings strings, bool isAr) {
     final query = _directorySearchController.text.trim().toLowerCase();
@@ -13295,6 +13825,26 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
         if (!emp.isActive) return false;
       } else if (_directoryFilter == 'inactive') {
         if (emp.isActive) return false;
+      }
+      if (_directoryDepartmentFilter != null &&
+          _employeeDepartmentLabel(emp, isAr).toLowerCase() !=
+              _directoryDepartmentFilter!.toLowerCase()) {
+        return false;
+      }
+      if (_directoryJobTitleFilter != null &&
+          _employeeJobTitleLabel(emp, isAr).toLowerCase() !=
+              _directoryJobTitleFilter!.toLowerCase()) {
+        return false;
+      }
+      if (_directoryEmploymentTypeFilter != null &&
+          _employeeTypeLabel(emp, isAr).toLowerCase() !=
+              _directoryEmploymentTypeFilter!.toLowerCase()) {
+        return false;
+      }
+      if (_directoryNationalityFilter != null &&
+          _employeeNationalityLabel(emp, isAr).toLowerCase() !=
+              _directoryNationalityFilter!.toLowerCase()) {
+        return false;
       }
       if (query.isEmpty) return true;
       final nEn = emp.fullNameEnglish.toLowerCase();
@@ -13493,57 +14043,140 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                               ],
                             ),
                             const SizedBox(height: 18),
-                            Container(
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.18),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.32),
-                                  width: 1,
-                                ),
-                              ),
-                              child: TextField(
-                                controller: _directorySearchController,
-                                onChanged: (_) =>
-                                    setState(() => _directoryPage = 1),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                cursorColor: Colors.white,
-                                decoration: InputDecoration(
-                                  hintText: strings.searchEmployees,
-                                  hintStyle: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.70),
-                                    fontSize: 13,
-                                  ),
-                                  prefixIcon: const Icon(
-                                    Icons.search_rounded,
-                                    color: Colors.white,
-                                    size: 19,
-                                  ),
-                                  suffixIcon:
-                                      _directorySearchController.text.isNotEmpty
-                                      ? IconButton(
-                                          icon: const Icon(
-                                            Icons.close_rounded,
-                                            color: Colors.white,
-                                            size: 18,
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Container(
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.18,
+                                      ),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.32,
+                                        ),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: TextField(
+                                      controller: _directorySearchController,
+                                      onChanged: (_) =>
+                                          setState(() => _directoryPage = 1),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                      cursorColor: Colors.white,
+                                      decoration: InputDecoration(
+                                        hintText: strings.searchEmployees,
+                                        hintStyle: TextStyle(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.70,
                                           ),
-                                          onPressed: () {
-                                            _directorySearchController.clear();
-                                            setState(() => _directoryPage = 1);
-                                          },
-                                        )
-                                      : null,
-                                  border: InputBorder.none,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    vertical: 10,
+                                          fontSize: 13,
+                                        ),
+                                        prefixIcon: const Icon(
+                                          Icons.search_rounded,
+                                          color: Colors.white,
+                                          size: 19,
+                                        ),
+                                        suffixIcon:
+                                            _directorySearchController
+                                                .text
+                                                .isNotEmpty
+                                            ? IconButton(
+                                                icon: const Icon(
+                                                  Icons.close_rounded,
+                                                  color: Colors.white,
+                                                  size: 18,
+                                                ),
+                                                onPressed: () {
+                                                  _directorySearchController
+                                                      .clear();
+                                                  setState(
+                                                    () => _directoryPage = 1,
+                                                  );
+                                                },
+                                              )
+                                            : null,
+                                        border: InputBorder.none,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                              vertical: 10,
+                                            ),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
+                                const SizedBox(width: 8),
+                                InkWell(
+                                  onTap: () =>
+                                      _openDirectoryFilterSheet(isAr, allList),
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: _hasDirectoryExtraFilters
+                                          ? EmporaTheme.goldPrimary.withValues(
+                                              alpha: 0.24,
+                                            )
+                                          : Colors.white.withValues(
+                                              alpha: 0.18,
+                                            ),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: _hasDirectoryExtraFilters
+                                            ? EmporaTheme.goldPrimary
+                                            : Colors.white.withValues(
+                                                alpha: 0.32,
+                                              ),
+                                        width: 1.1,
+                                      ),
+                                    ),
+                                    child: Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.filter_alt_sharp,
+                                          size: 20,
+                                          color: _hasDirectoryExtraFilters
+                                              ? EmporaTheme.goldLight
+                                              : Colors.white,
+                                        ),
+                                        if (_hasDirectoryExtraFilters)
+                                          Positioned(
+                                            top: 5,
+                                            right: 5,
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 4,
+                                                    vertical: 1,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: EmporaTheme.goldPrimary,
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                              child: Text(
+                                                '$_directoryExtraFilterCount',
+                                                style: const TextStyle(
+                                                  fontSize: 9,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: EmporaTheme.navyDeep,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -13639,6 +14272,54 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
               ),
             ),
           ),
+          if (_hasDirectoryExtraFilters)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    if (_directoryDepartmentFilter != null)
+                      _buildDirectoryActiveTag(
+                        label: _directoryDepartmentFilter!,
+                        isAr: isAr,
+                        onClear: () => setState(() {
+                          _directoryDepartmentFilter = null;
+                          _directoryPage = 1;
+                        }),
+                      ),
+                    if (_directoryJobTitleFilter != null)
+                      _buildDirectoryActiveTag(
+                        label: _directoryJobTitleFilter!,
+                        isAr: isAr,
+                        onClear: () => setState(() {
+                          _directoryJobTitleFilter = null;
+                          _directoryPage = 1;
+                        }),
+                      ),
+                    if (_directoryEmploymentTypeFilter != null)
+                      _buildDirectoryActiveTag(
+                        label: _directoryEmploymentTypeFilter!,
+                        isAr: isAr,
+                        onClear: () => setState(() {
+                          _directoryEmploymentTypeFilter = null;
+                          _directoryPage = 1;
+                        }),
+                      ),
+                    if (_directoryNationalityFilter != null)
+                      _buildDirectoryActiveTag(
+                        label: _directoryNationalityFilter!,
+                        isAr: isAr,
+                        onClear: () => setState(() {
+                          _directoryNationalityFilter = null;
+                          _directoryPage = 1;
+                        }),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           const SliverToBoxAdapter(child: SizedBox(height: 14)),
           if (_loadingEmployeesList && allList.isEmpty)
             const SliverToBoxAdapter(

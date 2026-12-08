@@ -307,269 +307,267 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
         final isAr = appLanguageController.isArabic;
         final strings = AppStrings(appLanguageController.value);
 
-        return Scaffold(
-          backgroundColor: const Color(0xFFF8FAFC),
-          body: NestedScrollView(
-            headerSliverBuilder: (context, innerBoxIsScrolled) {
-              return [
-                // Compact Liquid Top App Bar (Title in Toolbar, No overlapping icons)
-                SliverAppBar(
-                  expandedHeight: 168,
-                  pinned: true,
-                  floating: false,
-                  elevation: 0,
-                  backgroundColor: const Color(0xFF1E1B4B),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  leadingWidth: 54,
-                  titleSpacing: 10,
-                  leading: Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 12),
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      icon: Container(
-                        padding: const EdgeInsets.all(7.5),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          shape: BoxShape.circle,
+        return Directionality(
+          textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
+          child: Scaffold(
+            backgroundColor: EmporaTheme.bgSurface,
+            body: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+                    decoration: BoxDecoration(
+                      gradient: EmporaTheme.liquidHeroGradient,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: EmporaTheme.navyDeep.withValues(alpha: 0.16),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
                         ),
-                        child: Icon(
-                          isAr
-                              ? Icons.arrow_forward_ios_rounded
-                              : Icons.arrow_back_ios_rounded,
-                          color: Colors.white,
-                          size: 15,
-                        ),
-                      ),
-                      onPressed: () {
-                        if (widget.onBack != null) {
-                          widget.onBack!();
-                        } else {
-                          Navigator.of(context).maybePop();
-                        }
-                      },
+                      ],
                     ),
-                  ),
-                  title: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(7.5),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.25),
-                            width: 1,
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.beach_access_rounded,
-                          color: Colors.white,
-                          size: 19,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
                           children: [
-                            Text(
-                              strings.leaveManagementTitle,
-                              style: EmporaTheme.font(
-                                isArabic: isAr,
-                                isHeading: true,
-                                fontSize: 16.5,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              icon: Container(
+                                padding: const EdgeInsets.all(7.5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.18),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  isAr
+                                      ? Icons.arrow_forward_ios_rounded
+                                      : Icons.arrow_back_ios_rounded,
+                                  color: Colors.white,
+                                  size: 15,
+                                ),
                               ),
+                              onPressed: () {
+                                if (widget.onBack != null) {
+                                  widget.onBack!();
+                                } else {
+                                  Navigator.of(context).maybePop();
+                                }
+                              },
                             ),
-                            Text(
-                              strings.leaveManagementSubtitle,
-                              style: EmporaTheme.font(
-                                isArabic: isAr,
-                                fontSize: 11,
-                                color: Colors.white.withValues(alpha: 0.85),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  actions: [
-                    IconButton(
-                      icon: Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.notifications_outlined,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                      ),
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                NotificationsScreen(session: widget.session),
-                          ),
-                        );
-                      },
-                    ),
-                    IconButton(
-                      icon: Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.refresh_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                      ),
-                      onPressed: _loadAllLeaveData,
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  flexibleSpace: FlexibleSpaceBar(
-                    background: Container(
-                      decoration: BoxDecoration(
-                        gradient: EmporaTheme.liquidHeroGradient,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: SafeArea(
-                        bottom: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 53),
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
+                            const SizedBox(width: 10),
+                            Container(
+                              padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(14),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.06),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
+                                color: Colors.white.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.25),
+                                  width: 1,
+                                ),
                               ),
-                              child: Row(
+                              child: const Icon(
+                                Icons.beach_access_rounded,
+                                color: Colors.white,
+                                size: 19,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Expanded(
-                                    child: _buildHeroMetric(
-                                      label: strings.remainingDaysLabel,
-                                      value:
-                                          '${_calcTotalRemainingDays().toStringAsFixed(1)}d',
-                                      icon: Icons.hourglass_top_rounded,
-                                      isAr: isAr,
+                                  Text(
+                                    strings.leaveManagementTitle,
+                                    style: EmporaTheme.font(
+                                      isArabic: isAr,
+                                      isHeading: true,
+                                      fontSize: 16.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
                                     ),
                                   ),
-                                  Expanded(
-                                    child: _buildHeroMetric(
-                                      label: strings.usedDaysLabel,
-                                      value:
-                                          '${_calcTotalUsedDays().toStringAsFixed(1)}d',
-                                      icon: Icons.check_circle_outline_rounded,
-                                      isAr: isAr,
+                                  Text(
+                                    strings.leaveManagementSubtitle,
+                                    style: EmporaTheme.font(
+                                      isArabic: isAr,
+                                      fontSize: 11,
+                                      color: Colors.white.withValues(alpha: 0.85),
                                     ),
-                                  ),
-                                  Expanded(
-                                    child: _buildHeroMetric(
-                                      label: isAr ? 'معلق' : 'Pending',
-                                      value: '${_countPendingRequests()}',
-                                      icon: Icons.pending_actions_rounded,
-                                      isAr: isAr,
-                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ],
                               ),
                             ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  bottom: PreferredSize(
-                    preferredSize: const Size.fromHeight(44),
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(22),
-                        ),
-                      ),
-                      padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-                      child: TabBar(
-                        controller: _tabController,
-                        indicatorColor: Colors.transparent,
-                        dividerColor:
-                            Colors.transparent, // Completely line-free
-                        indicator: BoxDecoration(
-                          gradient: EmporaTheme.buttonGradient,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: const Color(0xFFD4AF37)
-                                .withValues(alpha: 0.65),
-                            width: 1.1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF07152B)
-                                  .withValues(alpha: 0.25),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
+                            const SizedBox(width: 6),
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              icon: Container(
+                                padding: const EdgeInsets.all(7.5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.18),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.notifications_outlined,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                              ),
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => NotificationsScreen(
+                                      session: widget.session,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            const SizedBox(width: 6),
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              icon: Container(
+                                padding: const EdgeInsets.all(7.5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.18),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.refresh_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                              ),
+                              onPressed: _loadAllLeaveData,
                             ),
                           ],
                         ),
-                        indicatorSize: TabBarIndicatorSize.tab,
-                        labelColor: Colors.white,
-                        unselectedLabelColor: const Color(0xFF64748B),
-                        labelStyle: EmporaTheme.font(
-                          isArabic: isAr,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              Expanded(
+                                child: _buildHeroMetric(
+                                  label: strings.remainingDaysLabel,
+                                  value:
+                                      '${_calcTotalRemainingDays().toStringAsFixed(1)}d',
+                                  icon: Icons.hourglass_top_rounded,
+                                  isAr: isAr,
+                                ),
+                              ),
+                              Container(
+                                width: 1,
+                                height: 24,
+                                color: Colors.white.withValues(alpha: 0.2),
+                              ),
+                              Expanded(
+                                child: _buildHeroMetric(
+                                  label: strings.usedDaysLabel,
+                                  value:
+                                      '${_calcTotalUsedDays().toStringAsFixed(1)}d',
+                                  icon: Icons.check_circle_outline_rounded,
+                                  isAr: isAr,
+                                ),
+                              ),
+                              Container(
+                                width: 1,
+                                height: 24,
+                                color: Colors.white.withValues(alpha: 0.2),
+                              ),
+                              Expanded(
+                                child: _buildHeroMetric(
+                                  label: isAr ? 'معلق' : 'Pending',
+                                  value: '${_countPendingRequests()}',
+                                  icon: Icons.pending_actions_rounded,
+                                  isAr: isAr,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        unselectedLabelStyle: EmporaTheme.font(
-                          isArabic: isAr,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                      ],
+                    ),
+                  ),
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: EmporaTheme.borderSubtle),
+                    ),
+                    child: TabBar(
+                      controller: _tabController,
+                      indicatorColor: Colors.transparent,
+                      dividerColor: Colors.transparent,
+                      indicator: BoxDecoration(
+                        gradient: EmporaTheme.buttonGradient,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: const Color(0xFFD4AF37).withValues(alpha: 0.65),
+                          width: 1.1,
                         ),
-                        tabs: [
-                          Tab(text: strings.leaveBalancesTab),
-                          Tab(text: strings.leaveRequestsTab),
-                          Tab(text: strings.leaveTypesTab),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF07152B).withValues(
+                              alpha: 0.25,
+                            ),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
                         ],
                       ),
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      labelColor: Colors.white,
+                      unselectedLabelColor: const Color(0xFF64748B),
+                      labelStyle: EmporaTheme.font(
+                        isArabic: isAr,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                      unselectedLabelStyle: EmporaTheme.font(
+                        isArabic: isAr,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      tabs: [
+                        Tab(text: strings.leaveBalancesTab),
+                        Tab(text: strings.leaveRequestsTab),
+                        Tab(text: strings.leaveTypesTab),
+                      ],
                     ),
                   ),
-                ),
-              ];
-            },
-            body: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildBalancesTabView(strings, isAr),
-                _buildRequestsTabView(strings, isAr),
-                _buildTypesTabView(strings, isAr),
-              ],
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: [
+                        _buildBalancesTabView(strings, isAr),
+                        _buildRequestsTabView(strings, isAr),
+                        _buildTypesTabView(strings, isAr),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
           floatingActionButton: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
@@ -625,6 +623,7 @@ class _LeaveManagementScreenState extends State<LeaveManagementScreen>
               ),
             ),
           ),
+        ),
         );
       },
     );
