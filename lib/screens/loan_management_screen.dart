@@ -1354,6 +1354,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
       MapEntry('pending', _isAr ? 'قيد الانتظار' : 'Pending'),
       MapEntry('approved', _isAr ? 'معتمد' : 'Approved'),
       MapEntry('partial_approved', _isAr ? 'معتمد جزئياً' : 'Partial'),
+      MapEntry('consent_pending', _isAr ? 'بانتظار الموافقة' : 'Consent'),
       MapEntry('paid', _isAr ? 'مصروف' : 'Paid'),
       MapEntry('rejected', _isAr ? 'مرفوض' : 'Rejected'),
     ];
@@ -1880,6 +1881,13 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
     final searched = _filterLoansBySearch(items);
     final visibleItems = _statusFilter == 'list'
         ? searched
+        : _statusFilter == 'consent_pending'
+        ? searched
+              .where(
+                (l) =>
+                    l.employeeConsentStatus.toLowerCase().trim() == 'pending',
+              )
+              .toList()
         : searched
               .where((l) => l.status.toLowerCase().trim() == _statusFilter)
               .toList();
@@ -4472,97 +4480,22 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                             ) ??
                                             (amt / months);
 
-                                        final createdLoan = await _loanService
-                                            .createLoanRequest(
-                                              loanType: selectedType,
-                                              requestedAmount: amt,
-                                              numberOfInstallments: months,
-                                              requesterMonthlyDeductionAmount:
-                                                  monthly,
-                                              repaymentMethod: selectedMethod,
-                                              requesterFirstDeductionMonth:
-                                                  DateFormat(
-                                                    'yyyy-MM-dd',
-                                                  ).format(firstDeductionDate),
-                                              requesterReason: reasonCtrl.text,
-                                              bankAccountNumber:
-                                                  bankAccCtrl.text,
-                                              bankBranch: bankBranchCtrl.text,
-                                              requesterIBAN: ibanCtrl.text,
-                                              attachments: uploadedFiles,
-                                            );
-
-                                        final token =
-                                            widget
-                                                .session
-                                                .tokens
-                                                ?.accessToken ??
-                                            '';
-                                        if (token.isNotEmpty) {
-                                          final empName =
-                                              (emp?.fullNameEnglish
-                                                      .trim()
-                                                      .isNotEmpty ??
-                                                  false)
-                                              ? emp!.fullNameEnglish.trim()
-                                              : (_user?.username ?? 'Employee');
-                                          final empId =
-                                              (emp?.employeeId
-                                                      .trim()
-                                                      .isNotEmpty ??
-                                                  false)
-                                              ? emp!.employeeId.trim()
-                                              : (_user?.employee?.id ??
-                                                    _user?.employeeId ??
-                                                    '');
-                                          final actorId =
-                                              (_user?.id ?? '')
-                                                  .trim()
-                                                  .isNotEmpty
-                                              ? _user!.id.trim()
-                                              : empId;
-                                          final rawLoanCompany =
-                                              createdLoan.raw['companyId'];
-                                          final loanCompanyId =
-                                              rawLoanCompany is Map
-                                              ? (rawLoanCompany['_id'] ??
-                                                        rawLoanCompany['id'] ??
-                                                        '')
-                                                    .toString()
-                                                    .trim()
-                                              : (rawLoanCompany ?? '')
-                                                    .toString()
-                                                    .trim();
-                                          final resolvedCompanyId =
-                                              (_user?.companyId ?? '')
-                                                  .trim()
-                                                  .isNotEmpty
-                                              ? _user!.companyId.trim()
-                                              : loanCompanyId;
-
-                                          //  loan request notification;
-
-                                          await _loanService.createLoanRequest(
-                                            loanType: selectedType,
-                                            requestedAmount: amt,
-                                            numberOfInstallments: months,
-                                            requesterMonthlyDeductionAmount:
-                                                monthly,
-                                            repaymentMethod: selectedMethod,
-                                            requesterFirstDeductionMonth:
-                                                DateFormat('yyyy-MM-dd')
-                                                    .format(firstDeductionDate),
-                                            requesterReason: reasonCtrl.text,
-                                            bankAccountNumber: bankAccCtrl.text,
-                                            bankBranch: bankBranchCtrl.text,
-                                            requesterIBAN: ibanCtrl.text,
-                                            attachments: uploadedFiles,
-                                          );
-
-                                          if (ctx.mounted) {
-                                            Navigator.pop(ctx);
-                                          }
-                                        }
+                                        await _loanService.createLoanRequest(
+                                          loanType: selectedType,
+                                          requestedAmount: amt,
+                                          numberOfInstallments: months,
+                                          requesterMonthlyDeductionAmount:
+                                              monthly,
+                                          repaymentMethod: selectedMethod,
+                                          requesterFirstDeductionMonth:
+                                              DateFormat('yyyy-MM-dd')
+                                                  .format(firstDeductionDate),
+                                          requesterReason: reasonCtrl.text,
+                                          bankAccountNumber: bankAccCtrl.text,
+                                          bankBranch: bankBranchCtrl.text,
+                                          requesterIBAN: ibanCtrl.text,
+                                          attachments: uploadedFiles,
+                                        );
 
                                         if (ctx.mounted) {
                                           Navigator.pop(ctx);
