@@ -4540,23 +4540,26 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                               ? _user!.companyId.trim()
                                               : loanCompanyId;
 
-                                          await AuthService().createNotification(
-                                            accessToken: token,
-                                            title: 'New Loan Request',
-                                            message:
-                                                '$empName submitted a $selectedType request for ${_fmtMoney(amt, activeCfg.currency)} ($months months).',
-                                            companyId: resolvedCompanyId,
-                                            recipientId: actorId.isNotEmpty
-                                                ? actorId
-                                                : null,
-                                            senderId: actorId.isNotEmpty
-                                                ? actorId
-                                                : null,
-                                            relatedModule: 'loan',
-                                            relatedId: createdLoan.id,
-                                            type: 'LOAN_CREATED',
-                                            priority: 'HIGH',
+                                          await _loanService.createLoanRequest(
+                                            loanType: selectedType,
+                                            requestedAmount: amt,
+                                            numberOfInstallments: months,
+                                            requesterMonthlyDeductionAmount:
+                                                monthly,
+                                            repaymentMethod: selectedMethod,
+                                            requesterFirstDeductionMonth:
+                                                DateFormat('yyyy-MM-dd')
+                                                    .format(firstDeductionDate),
+                                            requesterReason: reasonCtrl.text,
+                                            bankAccountNumber: bankAccCtrl.text,
+                                            bankBranch: bankBranchCtrl.text,
+                                            requesterIBAN: ibanCtrl.text,
+                                            attachments: uploadedFiles,
                                           );
+
+                                          if (ctx.mounted) {
+                                            Navigator.pop(ctx);
+                                          }
                                         }
 
                                         if (ctx.mounted) {
@@ -5538,20 +5541,17 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                     height: 46,
                                     decoration: BoxDecoration(
                                       color: isAccept
-                                          ? const Color(
-                                              0xFF10B981,
-                                            ).withValues(alpha: 0.18)
-                                          : const Color(
-                                              0xFFEF4444,
-                                            ).withValues(alpha: 0.20),
+                                          ? const Color(0xFF10B981)
+                                                .withValues(alpha: 0.18)
+                                          : const Color(0xFFEF4444)
+                                                .withValues(alpha: 0.20),
                                       borderRadius: BorderRadius.circular(14),
                                       border: Border.all(
                                         color: isAccept
                                             ? EmporaTheme.goldPrimary
                                                   .withValues(alpha: 0.65)
-                                            : const Color(
-                                                0xFFFCA5A5,
-                                              ).withValues(alpha: 0.55),
+                                            : const Color(0xFFFCA5A5)
+                                                  .withValues(alpha: 0.55),
                                         width: 1.2,
                                       ),
                                     ),
