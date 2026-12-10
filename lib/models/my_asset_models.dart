@@ -13,6 +13,7 @@ class MyAssignment {
   final String status;
   final String createdByNameEnglish;
   final String createdByNameArabic;
+  final Map<String, dynamic>? embeddedAsset;
 
   MyAssignment({
     required this.id,
@@ -27,23 +28,30 @@ class MyAssignment {
     this.status = '',
     this.createdByNameEnglish = '',
     this.createdByNameArabic = '',
+    this.embeddedAsset,
   });
 
   factory MyAssignment.fromJson(Map<String, dynamic> j) {
-    final rawAsset = j['assetId'];
-    final assetId = rawAsset is Map
-        ? idOf(Map<String, dynamic>.from(rawAsset))
+    final rawAsset = j['assetId'] ?? j['asset'];
+    final Map<String, dynamic>? embeddedAsset = rawAsset is Map
+        ? Map<String, dynamic>.from(rawAsset)
+        : null;
+    final assetId = embeddedAsset != null
+        ? idOf(embeddedAsset)
         : (rawAsset?.toString() ?? '');
 
-    final assetCode = (j['assetCode'] ??
-            (rawAsset is Map ? (rawAsset['assetCode'] ?? rawAsset['code']) : null) ??
-            '')
-        .toString();
+    final assetCode =
+        (j['assetCode'] ??
+                embeddedAsset?['assetCode'] ??
+                embeddedAsset?['code'] ??
+                '')
+            .toString();
 
     final rawCreatedBy =
         j['createdBy'] ??
         j['assignedBy'] ??
-        (rawAsset is Map ? (rawAsset['createdBy'] ?? rawAsset['assignedBy']) : null);
+        embeddedAsset?['createdBy'] ??
+        embeddedAsset?['assignedBy'];
     final createdByEn = personNameOf(rawCreatedBy, isArabic: false);
     final createdByAr = personNameOf(rawCreatedBy, isArabic: true);
 
@@ -60,6 +68,7 @@ class MyAssignment {
       status: j['status']?.toString() ?? '',
       createdByNameEnglish: createdByEn,
       createdByNameArabic: createdByAr,
+      embeddedAsset: embeddedAsset,
     );
   }
 
@@ -72,7 +81,8 @@ class MyAssignment {
     return createdByNameArabic;
   }
 
-  bool get isActive => returnedDate == null;
+  bool get isActive =>
+      returnedDate == null && status.toLowerCase().trim() != 'returned';
 
   String localizedCondition(bool isAr) {
     final c = condition.trim();

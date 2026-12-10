@@ -558,6 +558,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           gradient: [Color(0xFF0284C7), Color(0xFF38BDF8)],
           primaryColor: Color(0xFF0284C7),
         );
+      case 'loan':
+        return const _NotificationVisual(
+          icon: Icons.account_balance_wallet_rounded,
+          gradient: [Color(0xFF07152B), Color(0xFF0C2340), Color(0xFF133863)],
+          primaryColor: Color(0xFF0C2340),
+        );
       default:
         return const _NotificationVisual(
           icon: Icons.notifications_active_rounded,

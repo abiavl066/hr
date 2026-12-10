@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io'
     show File, InternetAddressType, NetworkInterface, Platform, SocketException;
+
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, debugPrint;
 import 'package:http/http.dart' as http;
+
 import '../models/auth_models.dart';
 
 class AuthException implements Exception {
@@ -53,10 +55,7 @@ class ChangePasswordResponse {
   final bool success;
   final String message;
 
-  const ChangePasswordResponse({
-    required this.success,
-    required this.message,
-  });
+  const ChangePasswordResponse({required this.success, required this.message});
 
   factory ChangePasswordResponse.fromJson(Map<String, dynamic> json) {
     final rawMsg = json['message'];
@@ -167,7 +166,8 @@ class AuthService {
         }
         return loginResponse;
       } else {
-        final serverMsg = decoded['message'] ??
+        final serverMsg =
+            decoded['message'] ??
             decoded['error'] ??
             'Server returned HTTP ${response.statusCode}';
         throw AuthException(
@@ -295,7 +295,10 @@ class AuthService {
       String extractMessage(Map<String, dynamic> data, String fallback) {
         final rawMsg = data['message'];
         if (rawMsg is List && rawMsg.isNotEmpty) {
-          return rawMsg.map((e) => e.toString().trim()).where((s) => s.isNotEmpty).join('\n');
+          return rawMsg
+              .map((e) => e.toString().trim())
+              .where((s) => s.isNotEmpty)
+              .join('\n');
         }
         if (rawMsg != null && rawMsg.toString().trim().isNotEmpty) {
           return rawMsg.toString().trim();
@@ -352,7 +355,9 @@ class AuthService {
         'Received an unexpected response from the server. Please try again.',
       );
     } catch (e, st) {
-      debugPrint('Change password unexpected error (${e.runtimeType}): $e\n$st');
+      debugPrint(
+        'Change password unexpected error (${e.runtimeType}): $e\n$st',
+      );
       throw AuthException(
         'Something went wrong while updating your password. Please try again.',
       );
@@ -427,9 +432,7 @@ class AuthService {
   }
 
   /// Calls POST {{url}}/auth/forgot-password with body {"email": email}
-  Future<ChangePasswordResponse> forgotPassword({
-    required String email,
-  }) async {
+  Future<ChangePasswordResponse> forgotPassword({required String email}) async {
     final uri = Uri.parse('$baseUrl/auth/forgot-password');
     try {
       final response = await _client
@@ -454,10 +457,7 @@ class AuthService {
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return ChangePasswordResponse(
           success: true,
-          message: _extractApiMessage(
-            decoded,
-            'Reset link sent to your email',
-          ),
+          message: _extractApiMessage(decoded, 'Reset link sent to your email'),
         );
       } else {
         throw AuthException(
@@ -487,7 +487,9 @@ class AuthService {
         'Received an unexpected response from the server. Please try again.',
       );
     } catch (e, st) {
-      debugPrint('Forgot password unexpected error (${e.runtimeType}): $e\n$st');
+      debugPrint(
+        'Forgot password unexpected error (${e.runtimeType}): $e\n$st',
+      );
       throw const AuthException(
         'Something went wrong while requesting the reset link. Please try again.',
       );
@@ -543,9 +545,7 @@ class AuthService {
         }
         return ChangePasswordResponse(
           success: true,
-          message: result.message.isNotEmpty
-              ? result.message
-              : 'Password reset successfully. You can now sign in with your new password.',
+          message: result.message.isNotEmpty ? result.message : 'Password reset successfully. You can now sign in with your new password.',
         );
       } else {
         throw AuthException(
@@ -608,7 +608,14 @@ class AuthService {
           if (parsed != null) return parsed;
         }
         if (decoded is Map<String, dynamic>) {
-          for (final key in ['count', 'total', 'data', 'value', 'result', 'counts']) {
+          for (final key in [
+            'count',
+            'total',
+            'data',
+            'value',
+            'result',
+            'counts',
+          ]) {
             final v = decoded[key];
             if (v is num) return v.toInt();
             if (v is String) {
@@ -623,7 +630,7 @@ class AuthService {
                 'totalEmployees',
                 'totalBranches',
                 'totalDepartments',
-                'totalPositions'
+                'totalPositions',
               ]) {
                 final subVal = v[subKey];
                 if (subVal is num) return subVal.toInt();
@@ -687,7 +694,9 @@ class AuthService {
         final decoded = jsonDecode(response.body);
         if (decoded is Map<String, dynamic>) {
           if (decoded['data'] is Map<String, dynamic>) {
-            return EmployeeDetails.fromJson(decoded['data'] as Map<String, dynamic>);
+            return EmployeeDetails.fromJson(
+              decoded['data'] as Map<String, dynamic>,
+            );
           }
           return EmployeeDetails.fromJson(decoded);
         }
@@ -807,22 +816,26 @@ class AuthService {
     final queryParams = <String, String>{
       'page': '$page',
       'limit': '$limit',
-      if (country != null && country.trim().isNotEmpty) 'country': country.trim(),
+      if (country != null && country.trim().isNotEmpty)
+        'country': country.trim(),
       if (city != null && city.trim().isNotEmpty) 'city': city.trim(),
       if (status != null && status.trim().isNotEmpty) 'status': status.trim(),
       if (order != null && order.trim().isNotEmpty) 'order': order.trim(),
       if (sortBy != null && sortBy.trim().isNotEmpty) 'sortBy': sortBy.trim(),
     };
-    final uri =
-        Uri.parse('$baseUrl/companies').replace(queryParameters: queryParams);
+    final uri = Uri.parse('$baseUrl/companies')
+        .replace(queryParameters: queryParams);
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -844,13 +857,16 @@ class AuthService {
     if (cId.isEmpty) return null;
     final uri = Uri.parse('$baseUrl/companies/$cId');
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -903,13 +919,16 @@ class AuthService {
 
     final uri = Uri.parse('$baseUrl/branches').replace(queryParameters: query);
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -931,13 +950,16 @@ class AuthService {
     if (bId.isEmpty) return null;
     final uri = Uri.parse('$baseUrl/branches/$bId');
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -984,15 +1006,19 @@ class AuthService {
       if (order != null && order.trim().isNotEmpty) 'order': order.trim(),
     };
 
-    final uri = Uri.parse('$baseUrl/departments').replace(queryParameters: query);
+    final uri = Uri.parse('$baseUrl/departments')
+        .replace(queryParameters: query);
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -1014,13 +1040,16 @@ class AuthService {
     if (dId.isEmpty) return null;
     final uri = Uri.parse('$baseUrl/departments/$dId');
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -1071,13 +1100,16 @@ class AuthService {
 
     final uri = Uri.parse('$baseUrl/positions').replace(queryParameters: query);
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -1099,13 +1131,16 @@ class AuthService {
     if (pId.isEmpty) return null;
     final uri = Uri.parse('$baseUrl/positions/$pId');
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -1151,13 +1186,16 @@ class AuthService {
 
     final uri = Uri.parse('$baseUrl/shifts').replace(queryParameters: query);
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -1182,13 +1220,16 @@ class AuthService {
     if (sId.isEmpty) return null;
     final uri = Uri.parse('$baseUrl/shifts/$sId');
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -1229,7 +1270,9 @@ class AuthService {
           .timeout(const Duration(seconds: 20));
 
       final bodyStr = response.body;
-      debugPrint('[AuthService] POST $uri response (${response.statusCode}): $bodyStr');
+      debugPrint(
+        '[AuthService] POST $uri response (${response.statusCode}): $bodyStr',
+      );
       dynamic decoded;
       try {
         decoded = jsonDecode(bodyStr);
@@ -1242,13 +1285,18 @@ class AuthService {
 
       if (decoded is Map<String, dynamic>) {
         final successField = decoded['success'];
-        final isSuccess = isStatusSuccess && (successField == null || successField == true);
+        final isSuccess =
+            isStatusSuccess && (successField == null || successField == true);
 
         EmployeeDetails? emp;
         if (decoded['data'] is Map<String, dynamic>) {
-          emp = EmployeeDetails.fromJson(decoded['data'] as Map<String, dynamic>);
+          emp = EmployeeDetails.fromJson(
+            decoded['data'] as Map<String, dynamic>,
+          );
         } else if (decoded['employee'] is Map<String, dynamic>) {
-          emp = EmployeeDetails.fromJson(decoded['employee'] as Map<String, dynamic>);
+          emp = EmployeeDetails.fromJson(
+            decoded['employee'] as Map<String, dynamic>,
+          );
         } else if (isSuccess && decoded.containsKey('employeeNumber')) {
           emp = EmployeeDetails.fromJson(decoded);
         }
@@ -1317,7 +1365,6 @@ class AuthService {
     String? ipAddress,
     required String accessToken,
   }) async {
-    
     final query = <String, String>{
       'page': page.toString(),
       'limit': limit.toString(),
@@ -1344,16 +1391,19 @@ class AuthService {
         'ipAddress': ipAddress.trim(),
     };
 
-    final uri =
-        Uri.parse('$baseUrl/attendance').replace(queryParameters: query);
+    final uri = Uri.parse('$baseUrl/attendance')
+        .replace(queryParameters: query);
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -1375,13 +1425,16 @@ class AuthService {
     if (aId.isEmpty) return null;
     final uri = Uri.parse('$baseUrl/attendance/$aId');
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -1421,22 +1474,22 @@ class AuthService {
           .timeout(const Duration(seconds: 15));
 
       final decoded = jsonDecode(response.body);
-      final isSuccess =
-          response.statusCode >= 200 && response.statusCode < 300;
+      final isSuccess = response.statusCode >= 200 && response.statusCode < 300;
       final msg = decoded is Map<String, dynamic>
           ? (decoded['message'] ??
-                  (isSuccess
-                      ? 'Checked in successfully'
-                      : 'Failed to check in'))
-              .toString()
+                    (isSuccess
+                        ? 'Checked in successfully'
+                        : 'Failed to check in'))
+                .toString()
           : (isSuccess ? 'Checked in successfully' : 'Failed to check in');
 
       AttendanceRecord? rec;
       if (decoded is Map<String, dynamic>) {
         if (decoded.containsKey('data') &&
             decoded['data'] is Map<String, dynamic>) {
-          rec =
-              AttendanceRecord.fromJson(decoded['data'] as Map<String, dynamic>);
+          rec = AttendanceRecord.fromJson(
+            decoded['data'] as Map<String, dynamic>,
+          );
         } else if (decoded.containsKey('_id')) {
           rec = AttendanceRecord.fromJson(decoded);
         }
@@ -1489,22 +1542,22 @@ class AuthService {
           .timeout(const Duration(seconds: 15));
 
       final decoded = jsonDecode(response.body);
-      final isSuccess =
-          response.statusCode >= 200 && response.statusCode < 300;
+      final isSuccess = response.statusCode >= 200 && response.statusCode < 300;
       final msg = decoded is Map<String, dynamic>
           ? (decoded['message'] ??
-                  (isSuccess
-                      ? 'Checked out successfully'
-                      : 'Failed to check out'))
-              .toString()
+                    (isSuccess
+                        ? 'Checked out successfully'
+                        : 'Failed to check out'))
+                .toString()
           : (isSuccess ? 'Checked out successfully' : 'Failed to check out');
 
       AttendanceRecord? rec;
       if (decoded is Map<String, dynamic>) {
         if (decoded.containsKey('data') &&
             decoded['data'] is Map<String, dynamic>) {
-          rec =
-              AttendanceRecord.fromJson(decoded['data'] as Map<String, dynamic>);
+          rec = AttendanceRecord.fromJson(
+            decoded['data'] as Map<String, dynamic>,
+          );
         } else if (decoded.containsKey('_id')) {
           rec = AttendanceRecord.fromJson(decoded);
         }
@@ -1560,13 +1613,16 @@ class AuthService {
     final uri = Uri.parse('$baseUrl/attendance/analytics')
         .replace(queryParameters: query);
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -1603,15 +1659,19 @@ class AuthService {
       if (status != null && status.trim().isNotEmpty) 'status': status.trim(),
     };
 
-    final uri = Uri.parse('$baseUrl/leave-types').replace(queryParameters: query);
+    final uri = Uri.parse('$baseUrl/leave-types')
+        .replace(queryParameters: query);
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -1628,13 +1688,16 @@ class AuthService {
     if (companyId != null || status != null) {
       try {
         final fallbackUri = Uri.parse('$baseUrl/leave-types?page=1&limit=50');
-        final response = await _client.get(
-          fallbackUri,
-          headers: {
-            'Accept': 'application/json',
-            if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-          },
-        ).timeout(const Duration(seconds: 15));
+        final response = await _client
+            .get(
+              fallbackUri,
+              headers: {
+                'Accept': 'application/json',
+                if (accessToken.isNotEmpty)
+                  'Authorization': 'Bearer $accessToken',
+              },
+            )
+            .timeout(const Duration(seconds: 15));
 
         if (response.statusCode >= 200 && response.statusCode < 300) {
           final decoded = jsonDecode(response.body);
@@ -1658,13 +1721,16 @@ class AuthService {
     if (ltId.isEmpty) return null;
     final uri = Uri.parse('$baseUrl/leave-types/$ltId');
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -1700,15 +1766,19 @@ class AuthService {
       if (year != null) 'year': year.toString(),
     };
 
-    final uri = Uri.parse('$baseUrl/leave-balances').replace(queryParameters: query);
+    final uri = Uri.parse('$baseUrl/leave-balances')
+        .replace(queryParameters: query);
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -1716,8 +1786,13 @@ class AuthService {
           var res = LeaveBalancesListResponse.fromJson(decoded);
           final cleanEmp = employeeId?.trim() ?? '';
           if (cleanEmp.isNotEmpty && res.data.isNotEmpty) {
-            final filtered = res.data.where((b) => b.employeeId == cleanEmp).toList();
-            if (filtered.isNotEmpty || res.data.any((b) => b.employeeId.isNotEmpty && b.employeeId != cleanEmp)) {
+            final filtered = res.data
+                .where((b) => b.employeeId == cleanEmp)
+                .toList();
+            if (filtered.isNotEmpty ||
+                res.data.any(
+                  (b) => b.employeeId.isNotEmpty && b.employeeId != cleanEmp,
+                )) {
               res = LeaveBalancesListResponse(
                 success: res.success,
                 total: filtered.length,
@@ -1748,20 +1823,25 @@ class AuthService {
     if (bId.isEmpty) return null;
     final uri = Uri.parse('$baseUrl/leave-balances/$bId');
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
         if (decoded is Map<String, dynamic>) {
           if (decoded.containsKey('data') &&
               decoded['data'] is Map<String, dynamic>) {
-            return LeaveBalance.fromJson(decoded['data'] as Map<String, dynamic>);
+            return LeaveBalance.fromJson(
+              decoded['data'] as Map<String, dynamic>,
+            );
           }
           return LeaveBalance.fromJson(decoded);
         }
@@ -1796,15 +1876,19 @@ class AuthService {
       if (cleanStatus.isNotEmpty) 'status': cleanStatus,
     };
 
-    final uri = Uri.parse('$baseUrl/leave-requests').replace(queryParameters: query);
+    final uri = Uri.parse('$baseUrl/leave-requests')
+        .replace(queryParameters: query);
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
@@ -1814,8 +1898,13 @@ class AuthService {
           // so even if the backend returns unfiltered company-wide requests,
           // only the targeted employee's leave requests are returned.
           if (cleanEmpId.isNotEmpty && res.data.isNotEmpty) {
-            final filtered = res.data.where((r) => r.employeeId == cleanEmpId).toList();
-            if (filtered.isNotEmpty || res.data.any((r) => r.employeeId.isNotEmpty && r.employeeId != cleanEmpId)) {
+            final filtered = res.data
+                .where((r) => r.employeeId == cleanEmpId)
+                .toList();
+            if (filtered.isNotEmpty ||
+                res.data.any(
+                  (r) => r.employeeId.isNotEmpty && r.employeeId != cleanEmpId,
+                )) {
               res = LeaveRequestsListResponse(
                 success: res.success,
                 message: res.message,
@@ -1838,17 +1927,22 @@ class AuthService {
     if (cleanEmpId.isNotEmpty) {
       try {
         final altUri = Uri.parse('$baseUrl/leave-requests/employee/$cleanEmpId')
-            .replace(queryParameters: {
-          'page': page.toString(),
-          'limit': limit.toString(),
-        });
-        final altResponse = await _client.get(
-          altUri,
-          headers: {
-            'Accept': 'application/json',
-            if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-          },
-        ).timeout(const Duration(seconds: 15));
+            .replace(
+              queryParameters: {
+                'page': page.toString(),
+                'limit': limit.toString(),
+              },
+            );
+        final altResponse = await _client
+            .get(
+              altUri,
+              headers: {
+                'Accept': 'application/json',
+                if (accessToken.isNotEmpty)
+                  'Authorization': 'Bearer $accessToken',
+              },
+            )
+            .timeout(const Duration(seconds: 15));
 
         if (altResponse.statusCode >= 200 && altResponse.statusCode < 300) {
           final decoded = jsonDecode(altResponse.body);
@@ -1872,20 +1966,25 @@ class AuthService {
     if (rId.isEmpty) return null;
     final uri = Uri.parse('$baseUrl/leave-requests/$rId');
     try {
-      final response = await _client.get(
-        uri,
-        headers: {
-          'Accept': 'application/json',
-          if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
         if (decoded is Map<String, dynamic>) {
           if (decoded.containsKey('data') &&
               decoded['data'] is Map<String, dynamic>) {
-            return LeaveRequest.fromJson(decoded['data'] as Map<String, dynamic>);
+            return LeaveRequest.fromJson(
+              decoded['data'] as Map<String, dynamic>,
+            );
           }
           return LeaveRequest.fromJson(decoded);
         }
@@ -1908,7 +2007,8 @@ class AuthService {
             headers: {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
-              if (accessToken.isNotEmpty) 'Authorization': 'Bearer $accessToken',
+              if (accessToken.isNotEmpty)
+                'Authorization': 'Bearer $accessToken',
             },
             body: jsonEncode(payload),
           )
@@ -1916,7 +2016,8 @@ class AuthService {
 
       final decoded = jsonDecode(response.body);
       if (decoded is Map<String, dynamic>) {
-        final isSuccess = response.statusCode >= 200 &&
+        final isSuccess =
+            response.statusCode >= 200 &&
             response.statusCode < 300 &&
             decoded['success'] != false;
         LeaveRequest? req;
@@ -1925,11 +2026,12 @@ class AuthService {
         }
         return CreateLeaveRequestResult(
           success: isSuccess,
-          message: (decoded['message'] ??
-                  (isSuccess
-                      ? 'Leave request created successfully.'
-                      : 'Failed to create leave request.'))
-              .toString(),
+          message:
+              (decoded['message'] ??
+                      (isSuccess
+                          ? 'Leave request created successfully.'
+                          : 'Failed to create leave request.'))
+                  .toString(),
           statusCode: response.statusCode,
           request: req,
           raw: decoded,
@@ -1966,7 +2068,9 @@ class AuthService {
       }
       request.headers['Accept'] = 'application/json';
 
-      if (filePath != null && filePath.isNotEmpty && File(filePath).existsSync()) {
+      if (filePath != null &&
+          filePath.isNotEmpty &&
+          File(filePath).existsSync()) {
         request.files.add(
           await http.MultipartFile.fromPath(
             'file',
@@ -1976,18 +2080,15 @@ class AuthService {
         );
       } else if (bytes != null && bytes.isNotEmpty) {
         request.files.add(
-          http.MultipartFile.fromBytes(
-            'file',
-            bytes,
-            filename: fileName,
-          ),
+          http.MultipartFile.fromBytes('file', bytes, filename: fileName),
         );
       } else {
         return null;
       }
 
-      final streamedResponse =
-          await request.send().timeout(const Duration(seconds: 40));
+      final streamedResponse = await request.send().timeout(
+        const Duration(seconds: 40),
+      );
       if (streamedResponse.statusCode < 200 ||
           streamedResponse.statusCode >= 300) {
         return null;
@@ -2011,7 +2112,7 @@ class AuthService {
             'publicUrl',
             'location',
             'gcs_path',
-            'gcsUrl'
+            'gcsUrl',
           ]) {
             final v = obj[k];
             if (v is String && v.trim().isNotEmpty) {
@@ -2074,12 +2175,15 @@ class AuthService {
         if (priority != null && priority.isNotEmpty && priority != 'all')
           'priority': priority,
         if (isRead != null) 'isRead': isRead.toString(),
-        if (relatedModule != null && relatedModule.isNotEmpty && relatedModule != 'all')
+        if (relatedModule != null &&
+            relatedModule.isNotEmpty &&
+            relatedModule != 'all')
           'relatedModule': relatedModule,
         if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
       };
 
-      final uri = Uri.parse('$baseUrl/notifications').replace(queryParameters: query);
+      final uri = Uri.parse('$baseUrl/notifications')
+          .replace(queryParameters: query);
       final response = await _client
           .get(
             uri,
@@ -2195,6 +2299,113 @@ class AuthService {
       success: false,
       message: 'Failed to mark all notifications as read',
     );
+  }
+
+  /// POST /notifications
+  Future<bool> createNotification({
+    required String accessToken,
+    required String title,
+    required String message,
+    String companyId = '',
+    String? recipientId,
+    String? senderId,
+    String relatedModule = 'loan',
+    String? relatedId,
+    String type = 'system',
+    String priority = 'high',
+    String? source,
+  }) async {
+    Future<http.Response> postPayload(Map<String, dynamic> payload) {
+      final uri = Uri.parse('$baseUrl/notifications');
+      return _client
+          .post(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $accessToken',
+            },
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 15));
+    }
+
+    final cleanCompany = companyId.trim();
+    final cleanRecipient =
+        (recipientId != null && recipientId.trim().isNotEmpty)
+        ? recipientId.trim()
+        : null;
+    final cleanSender = (senderId != null && senderId.trim().isNotEmpty)
+        ? senderId.trim()
+        : null;
+    final cleanRelated = (relatedId != null && relatedId.trim().isNotEmpty)
+        ? relatedId.trim()
+        : null;
+
+    final candidates = <Map<String, dynamic>>[
+      // 1. Exact Postman Create Notification DTO with requested module/type/priority
+      <String, dynamic>{
+        if (cleanCompany.isNotEmpty) 'companyId': cleanCompany,
+        'recipientId': cleanRecipient,
+        'senderId': cleanSender,
+        'type': type.trim(),
+        'title': title,
+        'message': message,
+        'relatedModule': relatedModule.trim().toLowerCase(),
+        'relatedId': cleanRelated,
+        'isRead': false,
+        'readAt': null,
+        'priority': priority.trim(),
+        if (source != null && source.trim().isNotEmpty) 'source': source.trim(),
+      },
+      // 2. Fallback matching exact Postman Create Notification enums ('system' / 'high', without source)
+      <String, dynamic>{
+        if (cleanCompany.isNotEmpty) 'companyId': cleanCompany,
+        'recipientId': ?cleanRecipient,
+        'senderId': ?cleanSender,
+        'type': 'system',
+        'title': title,
+        'message': message,
+        'relatedModule': relatedModule.trim().toLowerCase(),
+        'relatedId': cleanRelated,
+        'isRead': false,
+        'readAt': null,
+        'priority': 'high',
+      },
+      // 3. Fallback with relatedModule: 'system' and relatedId: null
+      <String, dynamic>{
+        if (cleanCompany.isNotEmpty) 'companyId': cleanCompany,
+        'recipientId': ?cleanRecipient,
+        'senderId': ?cleanSender,
+        'type': 'system',
+        'title': title,
+        'message': message,
+        'relatedModule': 'system',
+        'relatedId': null,
+        'isRead': false,
+        'readAt': null,
+        'priority': 'high',
+      },
+    ];
+
+    try {
+      for (var i = 0; i < candidates.length; i++) {
+        final response = await postPayload(candidates[i]);
+        debugPrint(
+          'POST /notifications [attempt ${i + 1}] -> ${response.statusCode}: ${response.body}',
+        );
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          return true;
+        }
+        if (response.statusCode != 400 && response.statusCode != 422) {
+          return false;
+        }
+      }
+      return false;
+    } catch (e) {
+      debugPrint('POST /notifications exception: $e');
+      return false;
+    }
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -2352,7 +2563,9 @@ class AuthService {
           .timeout(const Duration(seconds: 15));
 
       final bodyStr = response.body;
-      debugPrint('[AuthService] GET $uri response (${response.statusCode}): $bodyStr');
+      debugPrint(
+        '[AuthService] GET $uri response (${response.statusCode}): $bodyStr',
+      );
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(bodyStr);
         if (decoded is Map<String, dynamic>) {
@@ -2443,10 +2656,8 @@ class AuthService {
           'contractType': contractType,
         if (status != null && status.isNotEmpty && status != 'all')
           'status': status,
-        if (minBasicSalary != null)
-          'minBasicSalary': minBasicSalary.toString(),
-        if (maxBasicSalary != null)
-          'maxBasicSalary': maxBasicSalary.toString(),
+        if (minBasicSalary != null) 'minBasicSalary': minBasicSalary.toString(),
+        if (maxBasicSalary != null) 'maxBasicSalary': maxBasicSalary.toString(),
         if (minProbationMonths != null)
           'minProbationMonths': minProbationMonths.toString(),
         if (maxProbationMonths != null)
@@ -2461,8 +2672,8 @@ class AuthService {
         if (order != null && order.trim().isNotEmpty) 'order': order.trim(),
       };
 
-      final uri =
-          Uri.parse('$baseUrl/contracts').replace(queryParameters: query);
+      final uri = Uri.parse('$baseUrl/contracts')
+          .replace(queryParameters: query);
       final response = await _client
           .get(
             uri,
@@ -2510,7 +2721,8 @@ class AuthService {
         if (decoded is Map<String, dynamic>) {
           if (decoded['data'] is Map<String, dynamic>) {
             return ContractDetails.fromJson(
-                decoded['data'] as Map<String, dynamic>);
+              decoded['data'] as Map<String, dynamic>,
+            );
           }
           if (decoded['_id'] != null) {
             return ContractDetails.fromJson(decoded);
@@ -2579,12 +2791,11 @@ class AuthService {
         if (expiryDateTo != null && expiryDateTo.trim().isNotEmpty)
           'expiryDateTo': expiryDateTo.trim(),
         if (sortBy != null && sortBy.trim().isNotEmpty) 'sortBy': sortBy.trim(),
-        if (includeDeleted != null)
-          'includeDeleted': includeDeleted.toString(),
+        if (includeDeleted != null) 'includeDeleted': includeDeleted.toString(),
       };
 
-      final uri =
-          Uri.parse('$baseUrl/documents').replace(queryParameters: query);
+      final uri = Uri.parse('$baseUrl/documents')
+          .replace(queryParameters: query);
       final response = await _client
           .get(
             uri,
@@ -2635,7 +2846,8 @@ class AuthService {
         if (decoded is Map<String, dynamic>) {
           if (decoded['data'] is Map<String, dynamic>) {
             return DocumentItem.fromJson(
-                decoded['data'] as Map<String, dynamic>);
+              decoded['data'] as Map<String, dynamic>,
+            );
           }
           if (decoded['_id'] != null) {
             return DocumentItem.fromJson(decoded);

@@ -5,16 +5,42 @@ import 'package:http/http.dart' as http;
 // ── Helpers (earlier response_parser.dart) ──────────────────
 
 List<Map<String, dynamic>> listOf(dynamic res) {
-  final raw = res is List
-      ? res
-      : (res is Map ? (res['data'] ?? res['items'] ?? const []) : const []);
-  return (raw as List).whereType<Map<String, dynamic>>().toList();
+  dynamic raw;
+  if (res is List) {
+    raw = res;
+  } else if (res is Map) {
+    final data = res['data'];
+    if (data is List) {
+      raw = data;
+    } else if (data is Map) {
+      raw =
+          data['assignments'] ??
+          data['assets'] ??
+          data['items'] ??
+          data['docs'] ??
+          data['records'] ??
+          data['results'] ??
+          const [];
+    } else {
+      raw =
+          res['assignments'] ??
+          res['assets'] ??
+          res['items'] ??
+          res['docs'] ??
+          res['records'] ??
+          const [];
+    }
+  }
+  if (raw is! List) return const [];
+  return raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
 }
 
 Map<String, dynamic> objectOf(dynamic res) {
-  if (res is Map<String, dynamic>) {
-    final d = res['data'];
-    return d is Map<String, dynamic> ? d : res;
+  if (res is Map) {
+    final map = Map<String, dynamic>.from(res);
+    final d = map['data'];
+    if (d is Map) return Map<String, dynamic>.from(d);
+    return map;
   }
   return {};
 }
@@ -23,10 +49,9 @@ String idOf(Map<String, dynamic> j) => (j['_id'] ?? j['id'] ?? '').toString();
 
 String personNameOf(dynamic raw, {bool isArabic = false}) {
   if (raw is Map) {
-    final en =
-        (raw['fullNameEnglish'] ?? raw['name'] ?? raw['username'] ?? '')
-            .toString()
-            .trim();
+    final en = (raw['fullNameEnglish'] ?? raw['name'] ?? raw['username'] ?? '')
+        .toString()
+        .trim();
     final ar =
         (raw['fullNameArabic'] ??
                 raw['fullNameEnglish'] ??

@@ -131,11 +131,12 @@ class _MyAssetScreenState extends State<MyAssetScreen>
         );
 
         final current = matched ?? target;
-        Map<String, dynamic>? asset = widget.initialAsset?.asset;
+        Map<String, dynamic>? asset =
+            widget.initialAsset?.asset ?? current.embeddedAsset;
         if (current.assetId.isNotEmpty) {
           try {
             final fetchedAsset = await _service.fetchAssetById(current.assetId);
-            if (fetchedAsset != null) {
+            if (fetchedAsset != null && fetchedAsset.isNotEmpty) {
               asset = fetchedAsset;
             }
           } catch (_) {}
@@ -151,9 +152,15 @@ class _MyAssetScreenState extends State<MyAssetScreen>
 
         if (active.isNotEmpty) {
           final current = active.first;
-          final asset = current.assetId.isEmpty
-              ? null
-              : await _service.fetchAssetById(current.assetId);
+          Map<String, dynamic>? asset = current.embeddedAsset;
+          if (current.assetId.isNotEmpty) {
+            try {
+              final fetched = await _service.fetchAssetById(current.assetId);
+              if (fetched != null && fetched.isNotEmpty) {
+                asset = fetched;
+              }
+            } catch (_) {}
+          }
           result = MyAssetData(assignment: current, asset: asset);
         }
       }

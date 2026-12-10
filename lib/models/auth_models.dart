@@ -197,9 +197,14 @@ class AuthUser {
       empObj = EmployeeDetails.fromJson(empMap);
     }
 
+    final companyMap = _asMap(json['companyId']) ?? _asMap(json['company']);
+    final resolvedCompanyId = companyMap != null
+        ? (companyMap['_id'] ?? companyMap['id'] ?? '').toString()
+        : (json['companyId'] ?? '').toString();
+
     return AuthUser(
-      id: (json['_id'] ?? '').toString(),
-      companyId: (json['companyId'] ?? '').toString(),
+      id: (json['_id'] ?? json['id'] ?? '').toString(),
+      companyId: resolvedCompanyId,
       username: (json['username'] ?? '').toString(),
       email: (json['email'] ?? '').toString(),
       status: (json['status'] ?? '').toString(),
@@ -3493,6 +3498,8 @@ class NotificationItem {
         return isArabic ? 'المنشأة' : 'Company';
       case 'contract':
         return isArabic ? 'العقود' : 'Contract';
+      case 'loan':
+        return isArabic ? 'القروض' : 'Loan';
       case 'system':
       default:
         return isArabic ? 'النظام' : 'System';

@@ -492,7 +492,7 @@ class LoanItem {
       id: (j['_id'] ?? j['id'] ?? '').toString(),
       loanCode: (j['loanCode'] ?? j['code'] ?? '').toString(),
       employeeId: emp != null
-          ? (emp['_id'] ?? emp['id'] ?? '').toString()
+          ? (emp['_id'] ?? emp['id'] ?? emp['employeeId'] ?? '').toString()
           : (j['employeeId'] ?? '').toString(),
       employeeCode:
           (j['employeeCode'] ??

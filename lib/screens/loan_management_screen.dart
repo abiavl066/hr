@@ -91,6 +91,11 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
       token: widget.session.tokens?.accessToken ?? '',
     );
     _tabController = TabController(length: _tabs.length, vsync: this);
+    _tabController?.addListener(() {
+      if (mounted && !_tabController!.indexIsChanging) {
+        setState(() {});
+      }
+    });
     _loadAll();
   }
 
@@ -109,87 +114,46 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
       });
     }
     try {
-      final fromStr = _fromDate != null ? _isoYmd(_fromDate!) : '';
-      final toStr = _toDate != null ? _isoYmd(_toDate!) : '';
-      final typeStr = _hasLoanTypeFilter ? _loanTypeFilter : '';
-      final rawSearch = _searchCtrl.text.trim();
-      final isNumericSearch =
-          rawSearch.isNotEmpty &&
-          double.tryParse(rawSearch.replaceAll(',', '')) != null;
-      final apiSearch = isNumericSearch ? '' : rawSearch;
-
       final cfg = await _loanService.fetchLoanConfig();
-      final myRes = await _loanService.fetchLoans(
-        status: _statusFilter,
-        loanType: typeStr,
-        fromDate: fromStr,
-        toDate: toStr,
-        search: apiSearch,
-      );
+      // Fetch full sets (status: 'list', limit: 100) so status, loanType,
+      // date range, search & top-bar counts all work reliably.
+      final myRes = await _loanService.fetchLoans(status: 'list', limit: 100);
 
       LoanListResponse? appRes;
       LoanListResponse? disbRes;
       List<LoanRepaymentItem> repList = const [];
 
       if (_canApprove) {
-        appRes = await _loanService.fetchLoans(
-          status: _statusFilter,
-          loanType: typeStr,
-          fromDate: fromStr,
-          toDate: toStr,
-          search: apiSearch,
-        );
+        appRes = await _loanService.fetchLoans(status: 'list', limit: 100);
       }
       if (_canDisburse) {
         disbRes = await _loanService.fetchDisbursements(
-          status: _statusFilter,
-          loanType: typeStr,
-          fromDate: fromStr,
-          toDate: toStr,
-          search: apiSearch,
+          status: 'list',
+          limit: 100,
         );
       }
       if (_canRepay) {
         try {
           repList = await _loanService.fetchRepayments();
-          if (_hasDateFilter || _hasLoanTypeFilter) {
-            final startBound = _fromDate != null
-                ? DateTime(_fromDate!.year, _fromDate!.month, _fromDate!.day)
-                : null;
-            final endBound = _toDate != null
-                ? DateTime(
-                    _toDate!.year,
-                    _toDate!.month,
-                    _toDate!.day,
-                    23,
-                    59,
-                    59,
-                  )
-                : null;
-            repList = repList.where((r) {
-              if (_hasLoanTypeFilter &&
-                  r.loanType.toLowerCase() != _loanTypeFilter.toLowerCase()) {
-                return false;
-              }
-              if (_hasDateFilter) {
-                final d = r.paymentDate;
-                if (d == null) return false;
-                if (startBound != null && d.isBefore(startBound)) return false;
-                if (endBound != null && d.isAfter(endBound)) return false;
-              }
-              return true;
-            }).toList();
-          }
         } catch (_) {}
       }
 
       if (!mounted) return;
-      final currentEmpId = _user?.employee?.id ?? _user?.employeeId ?? '';
-      final filteredMy = currentEmpId.isEmpty
+      final currentEmpIds = <String>{
+        if ((_user?.employee?.id ?? '').trim().isNotEmpty)
+          _user!.employee!.id.trim(),
+        if ((_user?.employeeId ?? '').trim().isNotEmpty)
+          _user!.employeeId.trim(),
+        if ((cfg.employee?.employeeId ?? '').trim().isNotEmpty)
+          cfg.employee!.employeeId.trim(),
+      };
+      final filteredMy = currentEmpIds.isEmpty
           ? myRes.items
           : myRes.items
                 .where(
-                  (l) => l.employeeId.isEmpty || l.employeeId == currentEmpId,
+                  (l) =>
+                      l.employeeId.isEmpty ||
+                      currentEmpIds.contains(l.employeeId.trim()),
                 )
                 .toList();
 
@@ -260,15 +224,46 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
   @override
   Widget build(BuildContext context) {
     final tabs = _tabs;
-    final activeSummaryList = _myLoans;
-    final totalCount = activeSummaryList.length;
-    final pendingCount = activeSummaryList
-        .where((l) => l.status.toLowerCase() == 'pending')
-        .length;
-    final approvedCount = activeSummaryList.where((l) {
-      final s = l.status.toLowerCase();
-      return s == 'approved' || s == 'paid' || s == 'partial_approved';
-    }).length;
+    final currentTabKey =
+        (tabs.length > 1 &&
+            _tabController != null &&
+            _tabController!.index < tabs.length)
+        ? tabs[_tabController!.index].key
+        : 'my';
+
+    final List<LoanItem> activeSummaryList;
+    switch (currentTabKey) {
+      case 'approver':
+        activeSummaryList = _filterLoansBySearch(_approverLoans);
+        break;
+      case 'disbursement':
+        activeSummaryList = _filterLoansBySearch(_disbursementLoans);
+        break;
+      default:
+        activeSummaryList = _filterLoansBySearch(_myLoans);
+    }
+
+    final int totalCount;
+    final int pendingCount;
+    final int approvedCount;
+    if (currentTabKey == 'repayment') {
+      final filteredReps = _filterRepayments(_repayments);
+      totalCount = filteredReps.length;
+      pendingCount = 0;
+      approvedCount = filteredReps.length;
+    } else {
+      totalCount = activeSummaryList.length;
+      pendingCount = activeSummaryList
+          .where((l) => l.status.toLowerCase().trim() == 'pending')
+          .length;
+      approvedCount = activeSummaryList.where((l) {
+        final s = l.status.toLowerCase().trim();
+        return s == 'approved' ||
+            s == 'paid' ||
+            s == 'partial_approved' ||
+            s == 'partial_paid';
+      }).length;
+    }
 
     return Directionality(
       textDirection: _isAr ? TextDirection.rtl : TextDirection.ltr,
@@ -1656,10 +1651,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                 final entry = statuses[idx];
                 final selected = _statusFilter == entry.key;
                 return GestureDetector(
-                  onTap: () {
-                    setState(() => _statusFilter = entry.key);
-                    _loadAll();
-                  },
+                  onTap: () => setState(() => _statusFilter = entry.key),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
                     padding: const EdgeInsets.symmetric(
@@ -1796,12 +1788,71 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
         amount.toStringAsFixed(2).contains(clean);
   }
 
+  bool _matchesLoanType(String rawLoanType) {
+    if (!_hasLoanTypeFilter) return true;
+    final target = _loanTypeFilter.trim().toLowerCase();
+    final actual = rawLoanType.trim().toLowerCase();
+    if (actual == target) return true;
+    for (final opt in _config.loanTypes) {
+      if (opt.nameEnglish.trim().toLowerCase() == target ||
+          opt.key.trim().toLowerCase() == target) {
+        return actual == opt.nameEnglish.trim().toLowerCase() ||
+            actual == opt.key.trim().toLowerCase() ||
+            actual == opt.nameArabic.trim().toLowerCase();
+      }
+    }
+    return false;
+  }
+
+  bool _matchesDateRange(DateTime? dt) {
+    if (!_hasDateFilter) return true;
+    if (dt == null) return false;
+    final local = dt.toLocal();
+    if (_fromDate != null) {
+      final start = DateTime(_fromDate!.year, _fromDate!.month, _fromDate!.day);
+      if (local.isBefore(start)) return false;
+    }
+    if (_toDate != null) {
+      final end = DateTime(
+        _toDate!.year,
+        _toDate!.month,
+        _toDate!.day,
+        23,
+        59,
+        59,
+      );
+      if (local.isAfter(end)) return false;
+    }
+    return true;
+  }
+
+  List<LoanRepaymentItem> _filterRepayments(List<LoanRepaymentItem> items) {
+    final q = _searchCtrl.text.trim().toLowerCase();
+    final parsedNum = q.isEmpty ? null : double.tryParse(q.replaceAll(',', ''));
+    return items.where((r) {
+      if (!_matchesLoanType(r.loanType)) return false;
+      if (!_matchesDateRange(r.paymentDate)) return false;
+      if (q.isEmpty) return true;
+      return r.loanType.toLowerCase().contains(q) ||
+          r.employeeName(false).toLowerCase().contains(q) ||
+          r.employeeName(true).toLowerCase().contains(q) ||
+          r.paymentMode.toLowerCase().contains(q) ||
+          _matchesAmount(r.amount, q, parsedNum);
+    }).toList();
+  }
+
   List<LoanItem> _filterLoansBySearch(List<LoanItem> items) {
     final q = _searchCtrl.text.trim().toLowerCase();
-    if (q.isEmpty) return items;
-    final parsedNum = double.tryParse(q.replaceAll(',', ''));
+    final parsedNum = q.isEmpty ? null : double.tryParse(q.replaceAll(',', ''));
 
     return items.where((loan) {
+      if (!_matchesLoanType(loan.loanType)) return false;
+      if (!_matchesDateRange(
+        loan.createdAt ?? loan.requesterFirstDeductionMonth,
+      )) {
+        return false;
+      }
+      if (q.isEmpty) return true;
       if (loan.loanType.toLowerCase().contains(q) ||
           loan.employeeName(false).toLowerCase().contains(q) ||
           loan.employeeName(true).toLowerCase().contains(q) ||
@@ -1826,7 +1877,12 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
   }
 
   Widget _buildLoanListView(List<LoanItem> items, {required String mode}) {
-    final visibleItems = _filterLoansBySearch(items);
+    final searched = _filterLoansBySearch(items);
+    final visibleItems = _statusFilter == 'list'
+        ? searched
+        : searched
+              .where((l) => l.status.toLowerCase().trim() == _statusFilter)
+              .toList();
     if (visibleItems.isEmpty) {
       return Center(
         child: Container(
@@ -2270,6 +2326,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
   }
 
   Widget _buildRepaymentTab() {
+    final filteredReps = _filterRepayments(_repayments);
     return RefreshIndicator(
       onRefresh: () => _loadAll(silent: true),
       color: EmporaTheme.goldPrimary,
@@ -2321,7 +2378,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
             ),
           ),
           const SizedBox(height: 14),
-          if (_repayments.isEmpty)
+          if (filteredReps.isEmpty)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
               decoration: BoxDecoration(
@@ -2360,7 +2417,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
               ),
             )
           else
-            ..._repayments.map(
+            ...filteredReps.map(
               (r) => Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(14),
@@ -2956,56 +3013,59 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
         builder: (ctx, setModalState) {
           if (!triggeredInit) {
             triggeredInit = true;
-            _loanService.fetchLoanConfig().then((freshCfg) {
-              if (mounted) {
-                setState(() => _config = freshCfg);
-              }
-              if (!ctx.mounted) return;
-              setModalState(() {
-                activeCfg = freshCfg;
-                emp = freshCfg.employee;
-                types = freshCfg.loanTypes;
-                methods = freshCfg.repaymentMethods;
-                if (!types.any((t) => t.nameEnglish == selectedType)) {
-                  selectedType = types.first.nameEnglish;
-                }
-                if (!methods.any((m) => m.nameEnglish == selectedMethod)) {
-                  selectedMethod = methods.first.nameEnglish;
-                }
-                if (bankAccCtrl.text.trim().isEmpty &&
-                    (emp?.accountNumber.isNotEmpty ?? false)) {
-                  bankAccCtrl.text = emp!.accountNumber;
-                }
-                if (bankBranchCtrl.text.trim().isEmpty &&
-                    (emp?.bankName.isNotEmpty ?? false)) {
-                  bankBranchCtrl.text = emp!.bankName;
-                }
-                if (ibanCtrl.text.trim().isEmpty &&
-                    (emp?.iban.isNotEmpty ?? false)) {
-                  ibanCtrl.text = emp!.iban;
-                }
-                final minM =
-                    freshCfg.requestScreen
-                        ?.field('numberOfInstallments')
-                        ?.minMonths ??
-                    1;
-                final maxM =
-                    freshCfg.requestScreen
-                        ?.field('numberOfInstallments')
-                        ?.maxMonths ??
-                    36;
-                final curM = int.tryParse(monthsCtrl.text.trim()) ?? 6;
-                if (curM < minM || curM > maxM) {
-                  monthsCtrl.text = '${curM.clamp(minM, maxM)}';
-                  recalcMonthly();
-                }
-                loadingInit = false;
-              });
-            }).catchError((_) {
-              if (ctx.mounted) {
-                setModalState(() => loadingInit = false);
-              }
-            });
+            _loanService
+                .fetchLoanConfig()
+                .then((freshCfg) {
+                  if (mounted) {
+                    setState(() => _config = freshCfg);
+                  }
+                  if (!ctx.mounted) return;
+                  setModalState(() {
+                    activeCfg = freshCfg;
+                    emp = freshCfg.employee;
+                    types = freshCfg.loanTypes;
+                    methods = freshCfg.repaymentMethods;
+                    if (!types.any((t) => t.nameEnglish == selectedType)) {
+                      selectedType = types.first.nameEnglish;
+                    }
+                    if (!methods.any((m) => m.nameEnglish == selectedMethod)) {
+                      selectedMethod = methods.first.nameEnglish;
+                    }
+                    if (bankAccCtrl.text.trim().isEmpty &&
+                        (emp?.accountNumber.isNotEmpty ?? false)) {
+                      bankAccCtrl.text = emp!.accountNumber;
+                    }
+                    if (bankBranchCtrl.text.trim().isEmpty &&
+                        (emp?.bankName.isNotEmpty ?? false)) {
+                      bankBranchCtrl.text = emp!.bankName;
+                    }
+                    if (ibanCtrl.text.trim().isEmpty &&
+                        (emp?.iban.isNotEmpty ?? false)) {
+                      ibanCtrl.text = emp!.iban;
+                    }
+                    final minM =
+                        freshCfg.requestScreen
+                            ?.field('numberOfInstallments')
+                            ?.minMonths ??
+                        1;
+                    final maxM =
+                        freshCfg.requestScreen
+                            ?.field('numberOfInstallments')
+                            ?.maxMonths ??
+                        36;
+                    final curM = int.tryParse(monthsCtrl.text.trim()) ?? 6;
+                    if (curM < minM || curM > maxM) {
+                      monthsCtrl.text = '${curM.clamp(minM, maxM)}';
+                      recalcMonthly();
+                    }
+                    loadingInit = false;
+                  });
+                })
+                .catchError((_) {
+                  if (ctx.mounted) {
+                    setModalState(() => loadingInit = false);
+                  }
+                });
           }
 
           final reqCfg = activeCfg.requestScreen;
@@ -3040,14 +3100,17 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
           final empLocked = reqCfg?.field('employeeName')?.locked ?? true;
 
           final showLoanType = reqCfg?.isVisible('loanType') ?? true;
-          final reqLoanType = reqCfg?.isRequired('loanType', fallback: true) ?? true;
-          final showRequestedAmount = reqCfg?.isVisible('requestedAmount') ?? true;
+          final reqLoanType =
+              reqCfg?.isRequired('loanType', fallback: true) ?? true;
+          final showRequestedAmount =
+              reqCfg?.isVisible('requestedAmount') ?? true;
           final reqRequestedAmount =
               reqCfg?.isRequired('requestedAmount', fallback: true) ?? true;
           final showInstallments =
               reqCfg?.isVisible('numberOfInstallments') ?? true;
           final reqInstallments =
-              reqCfg?.isRequired('numberOfInstallments', fallback: true) ?? true;
+              reqCfg?.isRequired('numberOfInstallments', fallback: true) ??
+              true;
           final showMonthlyDeduction =
               reqCfg?.isVisible('requesterMonthlyDeductionAmount') ?? true;
           final reqMonthlyDeduction =
@@ -3066,8 +3129,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
               reqCfg?.isVisible('requesterFirstDeductionMonth') ?? true;
           final reqFirstDeduction =
               reqCfg?.isRequired('requesterFirstDeductionMonth') ?? false;
-          final showScheduleSection =
-              showRepaymentMethod || showFirstDeduction;
+          final showScheduleSection = showRepaymentMethod || showFirstDeduction;
 
           final showBankSection =
               (reqCfg?.isVisible('bankAccountNumber') ?? true) ||
@@ -3379,10 +3441,11 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                                   CrossAxisAlignment.start,
                                               children: [
                                                 Text(
-                                                  emp!.displayName(_isAr).isEmpty
+                                                  emp!
+                                                          .displayName(_isAr)
+                                                          .isEmpty
                                                       ? '—'
-                                                      : emp!
-                                                            .displayName(_isAr),
+                                                      : emp!.displayName(_isAr),
                                                   style: EmporaTheme.font(
                                                     isArabic: _isAr,
                                                     isHeading: true,
@@ -3445,7 +3508,9 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                               if (showLoanDetailsSection) ...[
                                 // Section 1: Loan Details
                                 _applySectionCard(
-                                  title: _isAr ? 'تفاصيل القرض' : 'Loan Details',
+                                  title: _isAr
+                                      ? 'تفاصيل القرض'
+                                      : 'Loan Details',
                                   icon: Icons.request_quote_rounded,
                                   accent: EmporaTheme.navyMidnight,
                                   children: [
@@ -3726,9 +3791,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                                       ),
                                               ),
                                               child: Text(
-                                                _isAr
-                                                    ? '$m أشهر'
-                                                    : '$m Months',
+                                                _isAr ? '$m أشهر' : '$m Months',
                                                 style: EmporaTheme.font(
                                                   isArabic: _isAr,
                                                   fontSize: 11.5,
@@ -3804,32 +3867,31 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                             : 'First Deduction Month',
                                         isRequired: reqFirstDeduction,
                                       ),
-                                  InkWell(
-                                    borderRadius: BorderRadius.circular(14),
-                                    onTap: () async {
-                                      final picked = await showDatePicker(
-                                        context: ctx,
-                                        initialDate: firstDeductionDate,
-                                        firstDate: DateTime.now(),
-                                        lastDate: DateTime.now().add(
-                                          const Duration(days: 730),
-                                        ),
-                                        builder: (context, child) {
-                                          return Theme(
-                                            data: Theme.of(context).copyWith(
-                                              colorScheme:
-                                                  const ColorScheme.light(
-                                                    primary: EmporaTheme
-                                                        .navyMidnight,
-                                                    onPrimary: Colors.white,
-                                                    secondary:
-                                                        EmporaTheme.goldPrimary,
-                                                    surface: Colors.white,
-                                                    onSurface:
-                                                        EmporaTheme.textPrimary,
-                                                  ),
-                                              datePickerTheme:
-                                                  DatePickerThemeData(
+                                      InkWell(
+                                        borderRadius: BorderRadius.circular(14),
+                                        onTap: () async {
+                                          final picked = await showDatePicker(
+                                            context: ctx,
+                                            initialDate: firstDeductionDate,
+                                            firstDate: DateTime.now(),
+                                            lastDate: DateTime.now().add(
+                                              const Duration(days: 730),
+                                            ),
+                                            builder: (context, child) {
+                                              return Theme(
+                                                data: Theme.of(context).copyWith(
+                                                  colorScheme:
+                                                      const ColorScheme.light(
+                                                        primary: EmporaTheme
+                                                            .navyMidnight,
+                                                        onPrimary: Colors.white,
+                                                        secondary: EmporaTheme
+                                                            .goldPrimary,
+                                                        surface: Colors.white,
+                                                        onSurface: EmporaTheme
+                                                            .textPrimary,
+                                                      ),
+                                                  datePickerTheme: DatePickerThemeData(
                                                     backgroundColor:
                                                         Colors.white,
                                                     headerBackgroundColor:
@@ -3844,88 +3906,95 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                                           ),
                                                     ),
                                                   ),
-                                            ),
-                                            child: child!,
+                                                ),
+                                                child: child!,
+                                              );
+                                            },
                                           );
+                                          if (picked != null) {
+                                            setModalState(
+                                              () => firstDeductionDate = picked,
+                                            );
+                                          }
                                         },
-                                      );
-                                      if (picked != null) {
-                                        setModalState(
-                                          () => firstDeductionDate = picked,
-                                        );
-                                      }
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 10,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: EmporaTheme.bgInput,
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(
-                                          color: EmporaTheme.borderSubtle,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 10,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: EmporaTheme.bgInput,
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
+                                            border: Border.all(
+                                              color: EmporaTheme.borderSubtle,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Container(
+                                                width: 34,
+                                                height: 34,
+                                                decoration: BoxDecoration(
+                                                  color: EmporaTheme
+                                                      .navyMidnight
+                                                      .withValues(alpha: 0.07),
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                ),
+                                                child: const Icon(
+                                                  Icons.calendar_month_rounded,
+                                                  color:
+                                                      EmporaTheme.navyMidnight,
+                                                  size: 17,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 11),
+                                              Expanded(
+                                                child: Text(
+                                                  DateFormat(
+                                                    'dd MMM yyyy',
+                                                  ).format(firstDeductionDate),
+                                                  style: EmporaTheme.font(
+                                                    isArabic: false,
+                                                    isNumber: true,
+                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color:
+                                                        EmporaTheme.textPrimary,
+                                                  ),
+                                                ),
+                                              ),
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 5,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: EmporaTheme.goldPrimary
+                                                      .withValues(alpha: 0.14),
+                                                  borderRadius:
+                                                      BorderRadius.circular(9),
+                                                ),
+                                                child: Text(
+                                                  _isAr ? 'تغيير' : 'Change',
+                                                  style: EmporaTheme.font(
+                                                    isArabic: _isAr,
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: EmporaTheme.goldDark,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: 34,
-                                            height: 34,
-                                            decoration: BoxDecoration(
-                                              color: EmporaTheme.navyMidnight
-                                                  .withValues(alpha: 0.07),
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                            child: const Icon(
-                                              Icons.calendar_month_rounded,
-                                              color: EmporaTheme.navyMidnight,
-                                              size: 17,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 11),
-                                          Expanded(
-                                            child: Text(
-                                              DateFormat('dd MMM yyyy')
-                                                  .format(firstDeductionDate),
-                                              style: EmporaTheme.font(
-                                                isArabic: false,
-                                                isNumber: true,
-                                                fontSize: 13.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: EmporaTheme.textPrimary,
-                                              ),
-                                            ),
-                                          ),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 10,
-                                              vertical: 5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: EmporaTheme.goldPrimary
-                                                  .withValues(alpha: 0.14),
-                                              borderRadius:
-                                                  BorderRadius.circular(9),
-                                            ),
-                                            child: Text(
-                                              _isAr ? 'تغيير' : 'Change',
-                                              style: EmporaTheme.font(
-                                                isArabic: _isAr,
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w800,
-                                                color: EmporaTheme.goldDark,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
                                     ],
-                                ],
-                              ),
+                                  ],
+                                ),
                               ],
 
                               // Section 3: Banking Details (conditional)
@@ -4108,200 +4177,214 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                           isRequired: true,
                                         ),
                                       InkWell(
-                                    borderRadius: BorderRadius.circular(14),
-                                    onTap: uploadingFile
-                                        ? null
-                                        : () async {
-                                            final file =
-                                                await FilePicker.pickFile();
-                                            final path = file?.path;
-                                            if (path == null) return;
-                                            setModalState(
-                                              () => uploadingFile = true,
-                                            );
-                                            try {
-                                              final att = await _loanService
-                                                  .uploadAttachment(File(path));
-                                              setModalState(
-                                                () => uploadedFiles.add(att),
-                                              );
-                                            } catch (e) {
-                                              if (mounted) {
-                                                LiquidAlert.error(
-                                                  context,
-                                                  message: e.toString(),
-                                                  isArabic: _isAr,
-                                                );
-                                              }
-                                            } finally {
-                                              setModalState(
-                                                () => uploadingFile = false,
-                                              );
-                                            }
-                                          },
-                                    child: Container(
-                                      width: double.infinity,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 14,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: EmporaTheme.navyMidnight
-                                            .withValues(alpha: 0.04),
                                         borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(
-                                          color: EmporaTheme.goldPrimary
-                                              .withValues(alpha: 0.55),
-                                        ),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.all(9),
-                                            decoration: BoxDecoration(
-                                              gradient:
-                                                  EmporaTheme.brandGradient,
-                                              borderRadius:
-                                                  BorderRadius.circular(11),
-                                              border: EmporaTheme.goldBorder,
-                                            ),
-                                            child: uploadingFile
-                                                ? const SizedBox(
-                                                    width: 16,
-                                                    height: 16,
-                                                    child:
-                                                        CircularProgressIndicator(
-                                                          strokeWidth: 2,
-                                                          color: EmporaTheme
-                                                              .goldLight,
-                                                        ),
-                                                  )
-                                                : const Icon(
-                                                    Icons.upload_file_rounded,
-                                                    color:
-                                                        EmporaTheme.goldLight,
-                                                    size: 18,
-                                                  ),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  uploadingFile
-                                                      ? (_isAr
-                                                            ? 'جاري رفع المستند...'
-                                                            : 'Uploading document...')
-                                                      : (_isAr
-                                                            ? 'إرفاق مستند داعم'
-                                                            : 'Attach Supporting Document'),
-                                                  style: EmporaTheme.font(
-                                                    isArabic: _isAr,
-                                                    fontSize: 13,
-                                                    fontWeight: FontWeight.w700,
-                                                    color:
-                                                        EmporaTheme.textPrimary,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 2),
-                                                Text(
-                                                  _isAr
-                                                      ? 'PDF أو صور (${uploadedFiles.length} مرفق)'
-                                                      : 'PDF or images (${uploadedFiles.length} attached)',
-                                                  style: EmporaTheme.font(
-                                                    isArabic: _isAr,
-                                                    fontSize: 11.5,
-                                                    color:
-                                                        EmporaTheme.textMuted,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          const Icon(
-                                            Icons.add_circle_outline_rounded,
-                                            color: EmporaTheme.navyMidnight,
-                                            size: 20,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  if (uploadedFiles.isNotEmpty) ...[
-                                    const SizedBox(height: 10),
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: uploadedFiles.asMap().entries.map((
-                                        entry,
-                                      ) {
-                                        final att = entry.value;
-                                        return Container(
+                                        onTap: uploadingFile
+                                            ? null
+                                            : () async {
+                                                final file =
+                                                    await FilePicker.pickFile();
+                                                final path = file?.path;
+                                                if (path == null) return;
+                                                setModalState(
+                                                  () => uploadingFile = true,
+                                                );
+                                                try {
+                                                  final att = await _loanService
+                                                      .uploadAttachment(
+                                                        File(path),
+                                                      );
+                                                  setModalState(
+                                                    () =>
+                                                        uploadedFiles.add(att),
+                                                  );
+                                                } catch (e) {
+                                                  if (mounted) {
+                                                    LiquidAlert.error(
+                                                      context,
+                                                      message: e.toString(),
+                                                      isArabic: _isAr,
+                                                    );
+                                                  }
+                                                } finally {
+                                                  setModalState(
+                                                    () => uploadingFile = false,
+                                                  );
+                                                }
+                                              },
+                                        child: Container(
+                                          width: double.infinity,
                                           padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 6,
+                                            horizontal: 14,
+                                            vertical: 14,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: EmporaTheme.bgSurface,
+                                            color: EmporaTheme.navyMidnight
+                                                .withValues(alpha: 0.04),
                                             borderRadius: BorderRadius.circular(
-                                              10,
+                                              14,
                                             ),
                                             border: Border.all(
-                                              color: EmporaTheme.borderSubtle,
+                                              color: EmporaTheme.goldPrimary
+                                                  .withValues(alpha: 0.55),
                                             ),
                                           ),
                                           child: Row(
-                                            mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              const Icon(
-                                                Icons.insert_drive_file_rounded,
-                                                size: 14,
-                                                color: EmporaTheme.goldDark,
+                                              Container(
+                                                padding: const EdgeInsets.all(
+                                                  9,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  gradient:
+                                                      EmporaTheme.brandGradient,
+                                                  borderRadius:
+                                                      BorderRadius.circular(11),
+                                                  border:
+                                                      EmporaTheme.goldBorder,
+                                                ),
+                                                child: uploadingFile
+                                                    ? const SizedBox(
+                                                        width: 16,
+                                                        height: 16,
+                                                        child:
+                                                            CircularProgressIndicator(
+                                                              strokeWidth: 2,
+                                                              color: EmporaTheme
+                                                                  .goldLight,
+                                                            ),
+                                                      )
+                                                    : const Icon(
+                                                        Icons
+                                                            .upload_file_rounded,
+                                                        color: EmporaTheme
+                                                            .goldLight,
+                                                        size: 18,
+                                                      ),
                                               ),
-                                              const SizedBox(width: 6),
-                                              ConstrainedBox(
-                                                constraints:
-                                                    const BoxConstraints(
-                                                      maxWidth: 160,
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      uploadingFile
+                                                          ? (_isAr
+                                                                ? 'جاري رفع المستند...'
+                                                                : 'Uploading document...')
+                                                          : (_isAr
+                                                                ? 'إرفاق مستند داعم'
+                                                                : 'Attach Supporting Document'),
+                                                      style: EmporaTheme.font(
+                                                        isArabic: _isAr,
+                                                        fontSize: 13,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: EmporaTheme
+                                                            .textPrimary,
+                                                      ),
                                                     ),
-                                                child: Text(
-                                                  att.fileName,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: EmporaTheme.font(
-                                                    isArabic: false,
-                                                    fontSize: 11.5,
-                                                    fontWeight: FontWeight.w600,
-                                                    color:
-                                                        EmporaTheme.textPrimary,
-                                                  ),
+                                                    const SizedBox(height: 2),
+                                                    Text(
+                                                      _isAr
+                                                          ? 'PDF أو صور (${uploadedFiles.length} مرفق)'
+                                                          : 'PDF or images (${uploadedFiles.length} attached)',
+                                                      style: EmporaTheme.font(
+                                                        isArabic: _isAr,
+                                                        fontSize: 11.5,
+                                                        color: EmporaTheme
+                                                            .textMuted,
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
                                               ),
-                                              const SizedBox(width: 6),
-                                              GestureDetector(
-                                                onTap: () => setModalState(
-                                                  () => uploadedFiles.removeAt(
-                                                    entry.key,
-                                                  ),
-                                                ),
-                                                child: const Icon(
-                                                  Icons.close_rounded,
-                                                  size: 15,
-                                                  color: EmporaTheme.textMuted,
-                                                ),
+                                              const Icon(
+                                                Icons
+                                                    .add_circle_outline_rounded,
+                                                color: EmporaTheme.navyMidnight,
+                                                size: 20,
                                               ),
                                             ],
                                           ),
-                                        );
-                                      }).toList(),
-                                    ),
-                                  ],
+                                        ),
+                                      ),
+                                      if (uploadedFiles.isNotEmpty) ...[
+                                        const SizedBox(height: 10),
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 8,
+                                          children: uploadedFiles.asMap().entries.map((
+                                            entry,
+                                          ) {
+                                            final att = entry.value;
+                                            return Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 6,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: EmporaTheme.bgSurface,
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                border: Border.all(
+                                                  color:
+                                                      EmporaTheme.borderSubtle,
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const Icon(
+                                                    Icons
+                                                        .insert_drive_file_rounded,
+                                                    size: 14,
+                                                    color: EmporaTheme.goldDark,
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  ConstrainedBox(
+                                                    constraints:
+                                                        const BoxConstraints(
+                                                          maxWidth: 160,
+                                                        ),
+                                                    child: Text(
+                                                      att.fileName,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: EmporaTheme.font(
+                                                        isArabic: false,
+                                                        fontSize: 11.5,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: EmporaTheme
+                                                            .textPrimary,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  GestureDetector(
+                                                    onTap: () => setModalState(
+                                                      () => uploadedFiles
+                                                          .removeAt(entry.key),
+                                                    ),
+                                                    child: const Icon(
+                                                      Icons.close_rounded,
+                                                      size: 15,
+                                                      color:
+                                                          EmporaTheme.textMuted,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+                                          }).toList(),
+                                        ),
+                                      ],
                                     ],
-                                ],
-                              ),
+                                  ],
+                                ),
                               ],
                             ],
                           ),
@@ -4389,22 +4472,92 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                             ) ??
                                             (amt / months);
 
-                                        await _loanService.createLoanRequest(
-                                          loanType: selectedType,
-                                          requestedAmount: amt,
-                                          numberOfInstallments: months,
-                                          requesterMonthlyDeductionAmount:
-                                              monthly,
-                                          repaymentMethod: selectedMethod,
-                                          requesterFirstDeductionMonth:
-                                              DateFormat('yyyy-MM-dd')
-                                                  .format(firstDeductionDate),
-                                          requesterReason: reasonCtrl.text,
-                                          bankAccountNumber: bankAccCtrl.text,
-                                          bankBranch: bankBranchCtrl.text,
-                                          requesterIBAN: ibanCtrl.text,
-                                          attachments: uploadedFiles,
-                                        );
+                                        final createdLoan = await _loanService
+                                            .createLoanRequest(
+                                              loanType: selectedType,
+                                              requestedAmount: amt,
+                                              numberOfInstallments: months,
+                                              requesterMonthlyDeductionAmount:
+                                                  monthly,
+                                              repaymentMethod: selectedMethod,
+                                              requesterFirstDeductionMonth:
+                                                  DateFormat(
+                                                    'yyyy-MM-dd',
+                                                  ).format(firstDeductionDate),
+                                              requesterReason: reasonCtrl.text,
+                                              bankAccountNumber:
+                                                  bankAccCtrl.text,
+                                              bankBranch: bankBranchCtrl.text,
+                                              requesterIBAN: ibanCtrl.text,
+                                              attachments: uploadedFiles,
+                                            );
+
+                                        final token =
+                                            widget
+                                                .session
+                                                .tokens
+                                                ?.accessToken ??
+                                            '';
+                                        if (token.isNotEmpty) {
+                                          final empName =
+                                              (emp?.fullNameEnglish
+                                                      .trim()
+                                                      .isNotEmpty ??
+                                                  false)
+                                              ? emp!.fullNameEnglish.trim()
+                                              : (_user?.username ?? 'Employee');
+                                          final empId =
+                                              (emp?.employeeId
+                                                      .trim()
+                                                      .isNotEmpty ??
+                                                  false)
+                                              ? emp!.employeeId.trim()
+                                              : (_user?.employee?.id ??
+                                                    _user?.employeeId ??
+                                                    '');
+                                          final actorId =
+                                              (_user?.id ?? '')
+                                                  .trim()
+                                                  .isNotEmpty
+                                              ? _user!.id.trim()
+                                              : empId;
+                                          final rawLoanCompany =
+                                              createdLoan.raw['companyId'];
+                                          final loanCompanyId =
+                                              rawLoanCompany is Map
+                                              ? (rawLoanCompany['_id'] ??
+                                                        rawLoanCompany['id'] ??
+                                                        '')
+                                                    .toString()
+                                                    .trim()
+                                              : (rawLoanCompany ?? '')
+                                                    .toString()
+                                                    .trim();
+                                          final resolvedCompanyId =
+                                              (_user?.companyId ?? '')
+                                                  .trim()
+                                                  .isNotEmpty
+                                              ? _user!.companyId.trim()
+                                              : loanCompanyId;
+
+                                          await AuthService().createNotification(
+                                            accessToken: token,
+                                            title: 'New Loan Request',
+                                            message:
+                                                '$empName submitted a $selectedType request for ${_fmtMoney(amt, activeCfg.currency)} ($months months).',
+                                            companyId: resolvedCompanyId,
+                                            recipientId: actorId.isNotEmpty
+                                                ? actorId
+                                                : null,
+                                            senderId: actorId.isNotEmpty
+                                                ? actorId
+                                                : null,
+                                            relatedModule: 'loan',
+                                            relatedId: createdLoan.id,
+                                            type: 'LOAN_CREATED',
+                                            priority: 'HIGH',
+                                          );
+                                        }
 
                                         if (ctx.mounted) {
                                           Navigator.pop(ctx);
@@ -5303,59 +5456,587 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
     LoanItem loan, {
     required String decision,
   }) async {
+    final isAccept = decision == 'accepted';
     final remarkCtrl = TextEditingController();
-    final confirmed = await showDialog<bool>(
+    bool submitting = false;
+
+    await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          decision == 'accepted'
-              ? (_isAr ? 'قبول الشروط المعدلة' : 'Accept Revised Loan Terms')
-              : (_isAr ? 'رفض الشروط المعدلة' : 'Reject Revised Loan Terms'),
-        ),
-        content: TextField(
-          controller: remarkCtrl,
-          maxLines: 2,
-          decoration: InputDecoration(
-            labelText: _isAr ? 'ملاحظات الموظف' : 'Employee Remark',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+      barrierColor: EmporaTheme.navyDeep.withValues(alpha: 0.62),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => Directionality(
+          textDirection: _isAr ? TextDirection.rtl : TextDirection.ltr,
+          child: Dialog(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 24,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 430),
+              child: Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(
+                    color: EmporaTheme.goldPrimary.withValues(alpha: 0.42),
+                    width: 1.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: EmporaTheme.navyDeep.withValues(alpha: 0.30),
+                      blurRadius: 28,
+                      offset: const Offset(0, 14),
+                    ),
+                  ],
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // ── Executive Midnight Navy & Liquid Gold Header ──
+                      Container(
+                        decoration: const BoxDecoration(
+                          gradient: EmporaTheme.liquidHeroGradient,
+                        ),
+                        child: Stack(
+                          children: [
+                            Positioned(
+                              top: -32,
+                              right: -24,
+                              child: Container(
+                                width: 120,
+                                height: 120,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: RadialGradient(
+                                    colors: [
+                                      EmporaTheme.goldLight.withValues(
+                                        alpha: 0.22,
+                                      ),
+                                      Colors.transparent,
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                18,
+                                18,
+                                16,
+                                18,
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width: 46,
+                                    height: 46,
+                                    decoration: BoxDecoration(
+                                      color: isAccept
+                                          ? const Color(
+                                              0xFF10B981,
+                                            ).withValues(alpha: 0.18)
+                                          : const Color(
+                                              0xFFEF4444,
+                                            ).withValues(alpha: 0.20),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: isAccept
+                                            ? EmporaTheme.goldPrimary
+                                                  .withValues(alpha: 0.65)
+                                            : const Color(
+                                                0xFFFCA5A5,
+                                              ).withValues(alpha: 0.55),
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      isAccept
+                                          ? Icons.verified_rounded
+                                          : Icons.cancel_rounded,
+                                      color: isAccept
+                                          ? EmporaTheme.goldLight
+                                          : const Color(0xFFFCA5A5),
+                                      size: 24,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          isAccept
+                                              ? (_isAr
+                                                    ? 'قبول الشروط المعدلة'
+                                                    : 'Accept Revised Loan Terms')
+                                              : (_isAr
+                                                    ? 'رفض الشروط المعدلة'
+                                                    : 'Reject Revised Loan Terms'),
+                                          style: EmporaTheme.font(
+                                            isArabic: _isAr,
+                                            isHeading: true,
+                                            fontSize: 16.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          isAccept
+                                              ? (_isAr
+                                                    ? 'تأكيد موافقتك على مبلغ وخطة الاستقطاع المعتمدة'
+                                                    : 'Confirm your consent to the revised approval schedule')
+                                              : (_isAr
+                                                    ? 'سيتم إلغاء الموافقة الجزئية وإغلاق الطلب'
+                                                    : 'Decline the revised offer and close this loan request'),
+                                          style: EmporaTheme.font(
+                                            isArabic: _isAr,
+                                            fontSize: 11.5,
+                                            color: Colors.white.withValues(
+                                              alpha: 0.76,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  InkWell(
+                                    onTap: submitting
+                                        ? null
+                                        : () => Navigator.pop(ctx),
+                                    borderRadius: BorderRadius.circular(20),
+                                    child: Container(
+                                      width: 32,
+                                      height: 32,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.12,
+                                        ),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.20,
+                                          ),
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.close_rounded,
+                                        size: 17,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        height: 2,
+                        decoration: const BoxDecoration(
+                          gradient: EmporaTheme.goldGradient,
+                        ),
+                      ),
+
+                      // ── Opaque White Body ──
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Revised Loan Terms Summary Card
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: EmporaTheme.bgSurface,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: EmporaTheme.goldPrimary.withValues(
+                                    alpha: 0.38,
+                                  ),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 9,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: EmporaTheme.navyMidnight
+                                              .withValues(alpha: 0.08),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          loan.loanType,
+                                          style: EmporaTheme.font(
+                                            isArabic: _isAr,
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: EmporaTheme.navyMidnight,
+                                          ),
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 9,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: EmporaTheme.goldPrimary
+                                              .withValues(alpha: 0.16),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          _isAr
+                                              ? 'الشروط المعدلة'
+                                              : 'Revised Terms',
+                                          style: EmporaTheme.font(
+                                            isArabic: _isAr,
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: EmporaTheme.goldDark,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      _metricChip(
+                                        _isAr ? 'المطلوب' : 'Requested',
+                                        _fmtMoney(
+                                          loan.requestedAmount,
+                                          loan.currency,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      _metricChip(
+                                        _isAr ? 'المعتمد' : 'Approved',
+                                        _fmtMoney(
+                                          loan.effectiveApprovedAmount,
+                                          loan.currency,
+                                        ),
+                                        highlight: true,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      _metricChip(
+                                        _isAr ? 'الأقساط' : 'Tenure',
+                                        '${loan.effectiveMonths} ${_isAr ? 'أشهر' : 'mo'}',
+                                      ),
+                                      const SizedBox(width: 8),
+                                      _metricChip(
+                                        _isAr ? 'القسط الشهري' : 'Monthly',
+                                        _fmtMoney(
+                                          loan.effectiveMonthlyDeduction,
+                                          loan.currency,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (loan
+                                      .partialApprovalReason
+                                      .isNotEmpty) ...[
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(11),
+                                        border: Border.all(
+                                          color: EmporaTheme.borderSubtle,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Icon(
+                                            Icons.info_outline_rounded,
+                                            size: 15,
+                                            color: EmporaTheme.goldDark,
+                                          ),
+                                          const SizedBox(width: 7),
+                                          Expanded(
+                                            child: Text(
+                                              loan.partialApprovalReason,
+                                              style: EmporaTheme.font(
+                                                isArabic: _isAr,
+                                                fontSize: 12,
+                                                height: 1.4,
+                                                color:
+                                                    EmporaTheme.textSecondary,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: 16),
+
+                            // Employee Remark Input
+                            _applyFieldLabel(
+                              _isAr ? 'ملاحظات الموظف' : 'Employee Remark',
+                              isRequired: !isAccept,
+                            ),
+                            TextField(
+                              controller: remarkCtrl,
+                              enabled: !submitting,
+                              maxLines: 3,
+                              minLines: 2,
+                              style: EmporaTheme.font(
+                                isArabic: _isAr,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: EmporaTheme.textPrimary,
+                              ),
+                              decoration: _applyInputDecoration(
+                                hint: isAccept
+                                    ? (_isAr
+                                          ? 'أضف ملاحظة موافقة (اختياري)...'
+                                          : 'Add an optional confirmation note...')
+                                    : (_isAr
+                                          ? 'يرجى توضيح سبب رفض الشروط المعدلة...'
+                                          : 'Share why you are declining the revised terms...'),
+                                prefixIcon: Icons.rate_review_outlined,
+                              ),
+                            ),
+
+                            const SizedBox(height: 18),
+
+                            // Action Buttons Row
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: submitting
+                                        ? null
+                                        : () => Navigator.pop(ctx),
+                                    style: OutlinedButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      foregroundColor:
+                                          EmporaTheme.textSecondary,
+                                      side: const BorderSide(
+                                        color: EmporaTheme.borderSubtle,
+                                        width: 1.3,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 13.5,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      _isAr ? 'إلغاء' : 'Cancel',
+                                      style: EmporaTheme.font(
+                                        isArabic: _isAr,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: EmporaTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  flex: 2,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: isAccept
+                                          ? EmporaTheme.buttonGradient
+                                          : null,
+                                      color: isAccept
+                                          ? null
+                                          : EmporaTheme.errorRose,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: isAccept
+                                          ? EmporaTheme.goldBorder
+                                          : null,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color:
+                                              (isAccept
+                                                      ? EmporaTheme.navyDeep
+                                                      : EmporaTheme.errorRose)
+                                                  .withValues(alpha: 0.24),
+                                          blurRadius: 12,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: ElevatedButton(
+                                      onPressed: submitting
+                                          ? null
+                                          : () async {
+                                              setDialogState(
+                                                () => submitting = true,
+                                              );
+                                              try {
+                                                final remark = remarkCtrl.text
+                                                    .trim();
+                                                await _loanService
+                                                    .confirmPartialApproval(
+                                                      loanId: loan.id,
+                                                      decision: decision,
+                                                      employeeRemark:
+                                                          remark.isEmpty
+                                                          ? decision
+                                                          : remark,
+                                                    );
+                                                if (ctx.mounted) {
+                                                  Navigator.pop(ctx);
+                                                }
+                                                if (!mounted) return;
+                                                AppUpdateBus.notify(
+                                                  HrUpdateType.all,
+                                                );
+                                                LiquidAlert.success(
+                                                  context,
+                                                  message: isAccept
+                                                      ? (_isAr
+                                                            ? 'تم قبول الشروط المعدلة بنجاح'
+                                                            : 'Revised loan terms accepted')
+                                                      : (_isAr
+                                                            ? 'تم رفض الشروط المعدلة'
+                                                            : 'Revised loan terms rejected'),
+                                                  isArabic: _isAr,
+                                                );
+                                                _loadAll(silent: true);
+                                              } catch (e) {
+                                                if (ctx.mounted) {
+                                                  setDialogState(
+                                                    () => submitting = false,
+                                                  );
+                                                }
+                                                if (mounted) {
+                                                  LiquidAlert.error(
+                                                    context,
+                                                    message: e
+                                                        .toString()
+                                                        .replaceFirst(
+                                                          'AuthException: ',
+                                                          '',
+                                                        ),
+                                                    isArabic: _isAr,
+                                                  );
+                                                }
+                                              }
+                                            },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.transparent,
+                                        disabledBackgroundColor:
+                                            Colors.transparent,
+                                        shadowColor: Colors.transparent,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 13.5,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          if (submitting) ...[
+                                            const SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                          ] else ...[
+                                            Icon(
+                                              isAccept
+                                                  ? Icons.check_circle_rounded
+                                                  : Icons.cancel_outlined,
+                                              size: 17,
+                                              color: isAccept
+                                                  ? EmporaTheme.goldLight
+                                                  : Colors.white,
+                                            ),
+                                            const SizedBox(width: 7),
+                                          ],
+                                          Flexible(
+                                            child: Text(
+                                              submitting
+                                                  ? (_isAr
+                                                        ? 'جاري الحفظ...'
+                                                        : 'Submitting...')
+                                                  : (isAccept
+                                                        ? (_isAr
+                                                              ? 'تأكيد القبول'
+                                                              : 'Confirm & Accept')
+                                                        : (_isAr
+                                                              ? 'تأكيد الرفض'
+                                                              : 'Confirm & Reject')),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: EmporaTheme.font(
+                                                isArabic: _isAr,
+                                                isHeading: true,
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(_isAr ? 'إلغاء' : 'Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(_isAr ? 'تأكيد' : 'Confirm'),
-          ),
-        ],
       ),
     );
-
-    if (confirmed != true) return;
-    try {
-      await _loanService.confirmPartialApproval(
-        loanId: loan.id,
-        decision: decision,
-        employeeRemark: remarkCtrl.text.isEmpty ? decision : remarkCtrl.text,
-      );
-      if (!mounted) return;
-      LiquidAlert.success(
-        context,
-        message: _isAr ? 'تم تحديث ردك بنجاح' : 'Consent response submitted',
-        isArabic: _isAr,
-      );
-      _loadAll(silent: true);
-    } catch (e) {
-      if (mounted) {
-        LiquidAlert.error(
-          context,
-          message: e.toString().replaceFirst('AuthException: ', ''),
-          isArabic: _isAr,
-        );
-      }
-    }
   }
 
   Future<void> _openApproverActionSheet(LoanItem loan) async {
@@ -5411,7 +6092,8 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
-                  value: decision,
+                  initialValue: decision,
+                  dropdownColor: Colors.white,
                   decoration: InputDecoration(
                     labelText: _isAr ? 'القرار' : 'Decision',
                     border: OutlineInputBorder(
@@ -5522,6 +6204,21 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                           const Duration(days: 30),
                         ),
                         lastDate: DateTime.now().add(const Duration(days: 730)),
+                        builder: (pCtx, child) => Theme(
+                          data: Theme.of(pCtx).copyWith(
+                            colorScheme: const ColorScheme.light(
+                              primary: EmporaTheme.navyMidnight,
+                              onPrimary: Colors.white,
+                              surface: Colors.white,
+                              onSurface: EmporaTheme.textPrimary,
+                            ),
+                            datePickerTheme: const DatePickerThemeData(
+                              backgroundColor: Colors.white,
+                              surfaceTintColor: Colors.transparent,
+                            ),
+                          ),
+                          child: child!,
+                        ),
                       );
                       if (d != null) setModalState(() => firstMonth = d);
                     },
@@ -5653,7 +6350,8 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
-                  value: status,
+                  initialValue: status,
+                  dropdownColor: Colors.white,
                   decoration: InputDecoration(
                     labelText: _isAr ? 'حالة الصرف' : 'Disbursement Status',
                     border: OutlineInputBorder(
@@ -5688,7 +6386,8 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                   )
                 else ...[
                   DropdownButtonFormField<String>(
-                    value: paymentMethod,
+                    initialValue: paymentMethod,
+                    dropdownColor: Colors.white,
                     decoration: InputDecoration(
                       labelText: _isAr ? 'وسيلة الدفع' : 'Payment Method',
                       border: OutlineInputBorder(
@@ -5827,7 +6526,8 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
-                  value: selectedLoanId,
+                  initialValue: selectedLoanId,
+                  dropdownColor: Colors.white,
                   decoration: InputDecoration(
                     labelText: _isAr ? 'اختر القرض' : 'Select Loan',
                     border: OutlineInputBorder(
@@ -5878,7 +6578,8 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: paymentMode,
+                  initialValue: paymentMode,
+                  dropdownColor: Colors.white,
                   decoration: InputDecoration(
                     labelText: _isAr ? 'طريقة الدفع' : 'Payment Mode',
                     border: OutlineInputBorder(

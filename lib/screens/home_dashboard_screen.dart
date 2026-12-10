@@ -1133,10 +1133,13 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
       final items = await Future.wait(
         allAssignments.map((a) async {
-          Map<String, dynamic>? asset;
+          Map<String, dynamic>? asset = a.embeddedAsset;
           if (a.assetId.isNotEmpty) {
             try {
-              asset = await service.fetchAssetById(a.assetId);
+              final fetched = await service.fetchAssetById(a.assetId);
+              if (fetched != null && fetched.isNotEmpty) {
+                asset = fetched;
+              }
             } catch (_) {}
           }
           return MyAssetData(assignment: a, asset: asset);
@@ -1149,7 +1152,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
         _loadingMyAssets = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _loadingMyAssets = false);
+      if (mounted) {
+        setState(() {
+          _myAssetsList ??= const [];
+          _loadingMyAssets = false;
+        });
+      }
     }
   }
 
