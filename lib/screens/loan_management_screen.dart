@@ -4540,6 +4540,8 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                               ? _user!.companyId.trim()
                                               : loanCompanyId;
 
+                                          //  loan request notification;
+
                                           await _loanService.createLoanRequest(
                                             loanType: selectedType,
                                             requestedAmount: amt,
