@@ -1885,7 +1885,16 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
         ? searched
               .where(
                 (l) =>
+                    l.status.toLowerCase().trim() == 'partial_approved' &&
                     l.employeeConsentStatus.toLowerCase().trim() == 'pending',
+              )
+              .toList()
+        : _statusFilter == 'partial_approved'
+        ? searched
+              .where(
+                (l) =>
+                    l.status.toLowerCase().trim() == 'partial_approved' &&
+                    l.employeeConsentStatus.toLowerCase().trim() == 'accepted',
               )
               .toList()
         : searched
@@ -2981,8 +2990,8 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
     LoanRequestEmployee? emp = activeCfg.employee;
     List<LoanFieldOption> types = activeCfg.loanTypes;
     List<LoanFieldOption> methods = activeCfg.repaymentMethods;
-    String selectedType = types.first.nameEnglish;
-    String selectedMethod = methods.first.nameEnglish;
+    String selectedType = types.isNotEmpty ? types.first.nameEnglish : '';
+    String selectedMethod = methods.isNotEmpty ? methods.first.nameEnglish : '';
 
     final amountCtrl = TextEditingController();
     final monthsCtrl = TextEditingController(text: '6');
@@ -3033,11 +3042,17 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                     emp = freshCfg.employee;
                     types = freshCfg.loanTypes;
                     methods = freshCfg.repaymentMethods;
-                    if (!types.any((t) => t.nameEnglish == selectedType)) {
+                    if (types.isNotEmpty &&
+                        !types.any((t) => t.nameEnglish == selectedType)) {
                       selectedType = types.first.nameEnglish;
+                    } else if (types.isEmpty) {
+                      selectedType = '';
                     }
-                    if (!methods.any((m) => m.nameEnglish == selectedMethod)) {
+                    if (methods.isNotEmpty &&
+                        !methods.any((m) => m.nameEnglish == selectedMethod)) {
                       selectedMethod = methods.first.nameEnglish;
+                    } else if (methods.isEmpty) {
+                      selectedMethod = '';
                     }
                     if (bankAccCtrl.text.trim().isEmpty &&
                         (emp?.accountNumber.isNotEmpty ?? false)) {
@@ -3529,16 +3544,26 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                           'Loan Type',
                                           'نوع القرض',
                                         ),
-                                        valueText: types
-                                            .firstWhere(
-                                              (t) =>
-                                                  t.nameEnglish == selectedType,
-                                              orElse: () => types.first,
-                                            )
-                                            .label(_isAr),
+                                        valueText: types.isEmpty
+                                            ? (loadingInit
+                                                  ? (_isAr
+                                                        ? 'جاري التحميل...'
+                                                        : 'Loading...')
+                                                  : (_isAr
+                                                        ? 'لا توجد خيارات متاحة'
+                                                        : 'No options available'))
+                                            : types
+                                                  .firstWhere(
+                                                    (t) =>
+                                                        t.nameEnglish ==
+                                                        selectedType,
+                                                    orElse: () => types.first,
+                                                  )
+                                                  .label(_isAr),
                                         icon: Icons.category_rounded,
                                         isRequired: reqLoanType,
                                         onTap: () async {
+                                          if (types.isEmpty) return;
                                           final chosen =
                                               await _openLoanOptionPicker(
                                                 sheetContext: ctx,
@@ -3836,17 +3861,26 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                           'Repayment Method',
                                           'طريقة السداد',
                                         ),
-                                        valueText: methods
-                                            .firstWhere(
-                                              (m) =>
-                                                  m.nameEnglish ==
-                                                  selectedMethod,
-                                              orElse: () => methods.first,
-                                            )
-                                            .label(_isAr),
+                                        valueText: methods.isEmpty
+                                            ? (loadingInit
+                                                  ? (_isAr
+                                                        ? 'جاري التحميل...'
+                                                        : 'Loading...')
+                                                  : (_isAr
+                                                        ? 'لا توجد خيارات متاحة'
+                                                        : 'No options available'))
+                                            : methods
+                                                  .firstWhere(
+                                                    (m) =>
+                                                        m.nameEnglish ==
+                                                        selectedMethod,
+                                                    orElse: () => methods.first,
+                                                  )
+                                                  .label(_isAr),
                                         icon: Icons.account_balance_rounded,
                                         isRequired: reqRepaymentMethod,
                                         onTap: () async {
+                                          if (methods.isEmpty) return;
                                           final chosen =
                                               await _openLoanOptionPicker(
                                                 sheetContext: ctx,
@@ -4190,21 +4224,73 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                             ? null
                                             : () async {
                                                 final file =
-                                                    await FilePicker.pickFile();
+                                                    await FilePicker.pickFile(
+                                                      type: FileType.custom,
+                                                      allowedExtensions: const [
+                                                        'pdf',
+                                                        'jpg',
+                                                        'jpeg',
+                                                        'png',
+                                                        'webp',
+                                                      ],
+                                                    );
                                                 final path = file?.path;
                                                 if (path == null) return;
+                                                final ext = path
+                                                    .split('.')
+                                                    .last
+                                                    .toLowerCase();
+                                                const allowedExts = {
+                                                  'pdf',
+                                                  'jpg',
+                                                  'jpeg',
+                                                  'png',
+                                                  'webp',
+                                                };
+                                                if (!allowedExts.contains(
+                                                  ext,
+                                                )) {
+                                                  if (mounted) {
+                                                    LiquidAlert.error(
+                                                      context,
+                                                      message: _isAr
+                                                          ? 'يُسمح فقط بملفات PDF و JPG و PNG و WEBP'
+                                                          : 'Only PDF, JPG, PNG, and WEBP files are allowed',
+                                                      isArabic: _isAr,
+                                                    );
+                                                  }
+                                                  return;
+                                                }
+                                                final fileObj = File(path);
+                                                final fileSize = await fileObj
+                                                    .length();
+                                                const maxBytes =
+                                                    10 * 1024 * 1024;
+                                                if (fileSize > maxBytes) {
+                                                  if (mounted) {
+                                                    LiquidAlert.error(
+                                                      context,
+                                                      message: _isAr
+                                                          ? 'يجب ألا يتجاوز حجم الملف 10 ميجابايت'
+                                                          : 'File size must not exceed 10 MB',
+                                                      isArabic: _isAr,
+                                                    );
+                                                  }
+                                                  return;
+                                                }
                                                 setModalState(
                                                   () => uploadingFile = true,
                                                 );
                                                 try {
                                                   final att = await _loanService
                                                       .uploadAttachment(
-                                                        File(path),
+                                                        fileObj,
                                                       );
-                                                  setModalState(
-                                                    () =>
-                                                        uploadedFiles.add(att),
-                                                  );
+                                                  setModalState(() {
+                                                    uploadedFiles
+                                                      ..clear()
+                                                      ..add(att);
+                                                  });
                                                 } catch (e) {
                                                   if (mounted) {
                                                     LiquidAlert.error(
@@ -4280,6 +4366,11 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                                           ? (_isAr
                                                                 ? 'جاري رفع المستند...'
                                                                 : 'Uploading document...')
+                                                          : uploadedFiles
+                                                                .isNotEmpty
+                                                          ? (_isAr
+                                                                ? 'استبدال المستند المرفق'
+                                                                : 'Replace Attached Document')
                                                           : (_isAr
                                                                 ? 'إرفاق مستند داعم'
                                                                 : 'Attach Supporting Document'),
@@ -4295,8 +4386,8 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                                     const SizedBox(height: 2),
                                                     Text(
                                                       _isAr
-                                                          ? 'PDF أو صور (${uploadedFiles.length} مرفق)'
-                                                          : 'PDF or images (${uploadedFiles.length} attached)',
+                                                          ? 'ملف واحد فقط • PDF, JPG, PNG, WEBP (حد أقصى 10 MB)'
+                                                          : '1 file only • PDF, JPG, PNG, WEBP (Max 10 MB)',
                                                       style: EmporaTheme.font(
                                                         isArabic: _isAr,
                                                         fontSize: 11.5,
@@ -4307,9 +4398,11 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                                   ],
                                                 ),
                                               ),
-                                              const Icon(
-                                                Icons
-                                                    .add_circle_outline_rounded,
+                                              Icon(
+                                                uploadedFiles.isNotEmpty
+                                                    ? Icons.swap_horiz_rounded
+                                                    : Icons
+                                                          .add_circle_outline_rounded,
                                                 color: EmporaTheme.navyMidnight,
                                                 size: 20,
                                               ),
@@ -4453,6 +4546,19 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                   ? null
                                   : () async {
                                       if (!formKey.currentState!.validate()) {
+                                        return;
+                                      }
+                                      if ((showLoanType &&
+                                              selectedType.trim().isEmpty) ||
+                                          (showRepaymentMethod &&
+                                              selectedMethod.trim().isEmpty)) {
+                                        LiquidAlert.error(
+                                          context,
+                                          message: _isAr
+                                              ? 'يرجى تحديد نوع القرض وطريقة السداد'
+                                              : 'Please select loan type and repayment method',
+                                          isArabic: _isAr,
+                                        );
                                         return;
                                       }
                                       if (reqAttachment &&
@@ -4965,7 +5071,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                           _applySectionCard(
                             title: _isAr
                                 ? 'الموافقة والصرف'
-                                : 'Approval & Disbursement',
+                                : 'partial Approval ',
                             icon: Icons.verified_user_rounded,
                             accent: EmporaTheme.goldDark,
                             children: [
@@ -5202,7 +5308,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                       ),
                                     ),
                                     child: Text(
-                                      _isAr ? 'رفض التعديل' : 'Reject Terms',
+                                      _isAr ? 'رفض التعديل' : 'Reject',
                                       style: EmporaTheme.font(
                                         isArabic: _isAr,
                                         fontWeight: FontWeight.w800,
@@ -5241,7 +5347,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                                         ),
                                       ),
                                       child: Text(
-                                        _isAr ? 'قبول الشروط' : 'Accept Terms',
+                                        _isAr ? 'قبول الشروط' : 'proceed',
                                         style: EmporaTheme.font(
                                           isArabic: _isAr,
                                           fontWeight: FontWeight.w800,
@@ -6243,7 +6349,7 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
   Future<void> _openDisbursementActionSheet(LoanItem loan) async {
     String status = 'paid';
     final methods = _config.disbursementMethods;
-    String paymentMethod = methods.first.nameEnglish;
+    String paymentMethod = methods.isNotEmpty ? methods.first.nameEnglish : '';
     final txnCtrl = TextEditingController();
     final rejectCtrl = TextEditingController();
     bool saving = false;
@@ -6320,26 +6426,38 @@ class _LoanManagementScreenState extends State<LoanManagementScreen>
                     ),
                   )
                 else ...[
-                  DropdownButtonFormField<String>(
-                    initialValue: paymentMethod,
-                    dropdownColor: Colors.white,
-                    decoration: InputDecoration(
-                      labelText: _isAr ? 'وسيلة الدفع' : 'Payment Method',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  if (methods.isNotEmpty)
+                    DropdownButtonFormField<String>(
+                      initialValue: paymentMethod,
+                      dropdownColor: Colors.white,
+                      decoration: InputDecoration(
+                        labelText: _isAr ? 'وسيلة الدفع' : 'Payment Method',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
+                      items: methods
+                          .map(
+                            (m) => DropdownMenuItem(
+                              value: m.nameEnglish,
+                              child: Text(m.label(_isAr)),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) =>
+                          setModalState(() => paymentMethod = v ?? paymentMethod),
+                    )
+                  else
+                    TextFormField(
+                      initialValue: paymentMethod,
+                      decoration: InputDecoration(
+                        labelText: _isAr ? 'وسيلة الدفع' : 'Payment Method',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onChanged: (v) => paymentMethod = v.trim(),
                     ),
-                    items: methods
-                        .map(
-                          (m) => DropdownMenuItem(
-                            value: m.nameEnglish,
-                            child: Text(m.label(_isAr)),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) =>
-                        setModalState(() => paymentMethod = v ?? paymentMethod),
-                  ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: txnCtrl,

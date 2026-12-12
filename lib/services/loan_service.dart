@@ -53,26 +53,52 @@ class LoanService {
     throw AuthException(msg, statusCode: res.statusCode);
   }
 
-  /// GET /loans/request-init & fallback GET /loans/config/
+  /// GET /loans/config & GET /loans/request-init
   Future<LoanConfig> fetchLoanConfig() async {
+    LoanConfig? cfgResult;
+    LoanConfig? initResult;
+
     try {
-      final res = await http.get(
-        _uri('/loans/request-init'),
-        headers: _headers,
-      );
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        return LoanConfig.fromJson(
-          Map<String, dynamic>.from(_decodeResponse(res) as Map),
-        );
+      final cfgRes = await http.get(_uri('/loans/config'), headers: _headers);
+      if (cfgRes.statusCode >= 200 && cfgRes.statusCode < 300) {
+        final decoded = _decodeResponse(cfgRes);
+        if (decoded is Map) {
+          cfgResult = LoanConfig.fromJson(Map<String, dynamic>.from(decoded));
+        }
       }
     } catch (_) {}
 
-    final cfgRes = await http.get(_uri('/loans/config/'), headers: _headers);
-    final decoded = _decodeResponse(cfgRes);
-    if (decoded is Map) {
-      return LoanConfig.fromJson(Map<String, dynamic>.from(decoded));
+    try {
+      final initRes = await http.get(
+        _uri('/loans/request-init'),
+        headers: _headers,
+      );
+      if (initRes.statusCode >= 200 && initRes.statusCode < 300) {
+        final decoded = _decodeResponse(initRes);
+        if (decoded is Map) {
+          initResult = LoanConfig.fromJson(Map<String, dynamic>.from(decoded));
+        }
+      }
+    } catch (_) {}
+
+    if (cfgResult == null && initResult == null) {
+      return const LoanConfig();
     }
-    return const LoanConfig();
+
+    final resolvedCurrency = (initResult?.currency.isNotEmpty ?? false)
+        ? initResult!.currency
+        : (cfgResult?.currency ?? 'SAR');
+
+    return LoanConfig(
+      employee: initResult?.employee ?? cfgResult?.employee,
+      requestScreen: cfgResult?.requestScreen ?? initResult?.requestScreen,
+      approverScreen: cfgResult?.approverScreen ?? initResult?.approverScreen,
+      disbursementScreen:
+          cfgResult?.disbursementScreen ?? initResult?.disbursementScreen,
+      repaymentScreen:
+          cfgResult?.repaymentScreen ?? initResult?.repaymentScreen,
+      currency: resolvedCurrency,
+    );
   }
 
   /// POST /upload-files/upload

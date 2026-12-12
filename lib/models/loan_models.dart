@@ -282,71 +282,15 @@ class LoanConfig {
     );
   }
 
-  List<LoanFieldOption> get loanTypes {
-    final opts = requestScreen?.field('loanType')?.options ?? const [];
-    if (opts.isNotEmpty) return opts;
-    return const [
-      LoanFieldOption(
-        key: 'personal_loan',
-        nameEnglish: 'Personal Loan',
-        nameArabic: 'قرض شخصي',
-      ),
-      LoanFieldOption(
-        key: 'emergency_loan',
-        nameEnglish: 'Emergency Loan',
-        nameArabic: 'قرض طارئ',
-      ),
-      LoanFieldOption(
-        key: 'medical_loan',
-        nameEnglish: 'Medical Loan',
-        nameArabic: 'قرض طبي',
-      ),
-      LoanFieldOption(
-        key: 'education_loan',
-        nameEnglish: 'Education Loan',
-        nameArabic: 'قرض تعليمي',
-      ),
-      LoanFieldOption(
-        key: 'housing_loan',
-        nameEnglish: 'Housing Loan',
-        nameArabic: 'قرض سكني',
-      ),
-    ];
-  }
+  List<LoanFieldOption> get loanTypes =>
+      requestScreen?.field('loanType')?.options ?? const [];
 
-  List<LoanFieldOption> get repaymentMethods {
-    final opts = requestScreen?.field('repaymentMethod')?.options ?? const [];
-    if (opts.isNotEmpty) return opts;
-    return const [
-      LoanFieldOption(
-        key: 'salary_deduction',
-        nameEnglish: 'Salary Deduction',
-        nameArabic: 'خصم من الراتب',
-      ),
-      LoanFieldOption(
-        key: 'bank_transfer',
-        nameEnglish: 'Bank Transfer',
-        nameArabic: 'تحويل بنكي',
-      ),
-      LoanFieldOption(key: 'cash', nameEnglish: 'Cash', nameArabic: 'نقدي'),
-    ];
-  }
+  List<LoanFieldOption> get repaymentMethods =>
+      requestScreen?.field('repaymentMethod')?.options ?? const [];
 
-  List<LoanFieldOption> get disbursementMethods {
-    final opts =
-        disbursementScreen?.field('disbursementPaymentMethod')?.options ??
-        const [];
-    if (opts.isNotEmpty) return opts;
-    return const [
-      LoanFieldOption(
-        key: 'bank_transfer',
-        nameEnglish: 'Bank Transfer',
-        nameArabic: 'تحويل بنكي',
-      ),
-      LoanFieldOption(key: 'cash', nameEnglish: 'Cash', nameArabic: 'نقدي'),
-      LoanFieldOption(key: 'cheque', nameEnglish: 'Cheque', nameArabic: 'شيك'),
-    ];
-  }
+  List<LoanFieldOption> get disbursementMethods =>
+      disbursementScreen?.field('disbursementPaymentMethod')?.options ??
+      const [];
 
   bool get allowPartialApproval =>
       approverScreen?.isVisible('partialApprovalReason', fallback: true) ??
